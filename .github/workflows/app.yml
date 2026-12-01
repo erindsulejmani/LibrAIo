@@ -40,6 +40,10 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
           curl -sf http://localhost:3000/ | grep -q "<title>LibrAIo</title>"
           cat avvio.log
+          # Chiude l'app e cancella i dati di prova, che non devono finire nello zip.
+          if [ "$RUNNER_OS" = Windows ]; then taskkill //IM LibrAIo.exe //F; else pkill -x LibrAIo; fi
+          sleep 2
+          rm -rf release/LibrAIo/data
 
       - name: Crea zip (Windows)
         if: runner.os == 'Windows'
