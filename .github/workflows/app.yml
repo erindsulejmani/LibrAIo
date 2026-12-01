@@ -1,12 +1,15 @@
 # Crea l'app scaricabile per Windows e Mac.
 # - Ad ogni push su main: i file sono scaricabili dalla pagina "Actions" (sezione Artifacts).
-# - Con un tag "v*" (es. v0.2.0): vengono pubblicati anche nella pagina "Releases".
+# - Creando una release su GitHub (Releases → "Draft a new release", tag tipo v0.2.0 → Publish):
+#   gli zip vengono allegati alla release.
 name: App scaricabile
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
