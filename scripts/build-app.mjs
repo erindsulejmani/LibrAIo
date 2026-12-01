@@ -1,0 +1,63 @@
+// Crea l'app scaricabile per il sistema su cui viene eseguito (Windows, Mac o Linux):
+// una cartella release/LibrAIo con l'eseguibile, che contiene Node.js, server e interfaccia.
+// Uso: npm run build:app
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { build } from "esbuild";
+
+const run = (cmd, args) => execFileSync(cmd, args, { stdio: "inherit", shell: process.platform === "win32" });
+const win = process.platform === "win32";
+const mac = process.platform === "darwin";
+
+rmSync("build", { recursive: true, force: true });
+rmSync("release", { recursive: true, force: true });
+mkdirSync("build");
+
+run("npm", ["run", "build"]);
+
+await build({
+  entryPoints: ["app/server/index.ts"],
+  bundle: true,
+  platform: "node",
+  format: "cjs",
+  target: "node22",
+  outfile: "build/server.cjs",
+  define: { "import.meta.dirname": "__dirname" },
+  logLevel: "warning",
+});
+
+const assets = {};
+const addDir = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) addDir(full);
+    else assets[`web/${path.relative("app/web/dist", full).split(path.sep).join("/")}`] = full;
+  }
+};
+addDir("app/web/dist");
+
+writeFileSync("build/sea-config.json", JSON.stringify({
+  main: "build/server.cjs",
+  output: "build/sea-prep.blob",
+  disableExperimentalSEAWarning: true,
+  assets,
+}, null, 2));
+run(process.execPath, ["--experimental-sea-config", "build/sea-config.json"]);
+
+const outDir = path.join("release", "LibrAIo");
+mkdirSync(outDir, { recursive: true });
+const exe = path.join(outDir, win ? "LibrAIo.exe" : "LibrAIo");
+copyFileSync(process.execPath, exe);
+
+if (mac) run("codesign", ["--remove-signature", exe]);
+const postject = path.join("node_modules", ".bin", win ? "postject.cmd" : "postject");
+run(postject, [
+  exe, "NODE_SEA_BLOB", "build/sea-prep.blob",
+  "--sentinel-fuse", "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2",
+  ...(mac ? ["--macho-segment-name", "NODE_SEA"] : []),
+]);
+if (mac) run("codesign", ["--sign", "-", exe]);
+
+copyFileSync("scripts/LEGGIMI.txt", path.join(outDir, "LEGGIMI.txt"));
+console.log(`\nApp creata: ${exe}`);

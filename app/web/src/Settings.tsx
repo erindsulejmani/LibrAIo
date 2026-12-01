@@ -1,0 +1,66 @@
+import { useEffect, useState } from "react";
+
+type Secret = { set: boolean; hint: string };
+type Current = {
+  GEMINI_API_KEY: Secret; GOOGLE_BOOKS_API_KEY: Secret; GEMINI_MODEL: { value: string }; BACKUP_DIR: { value: string };
+};
+
+const SECRETS = [
+  ["GEMINI_API_KEY", "Chiave API Gemini", "Necessaria per leggere le foto. Si crea gratis su aistudio.google.com → Get API key."],
+  ["GOOGLE_BOOKS_API_KEY", "Chiave API Google Books (facoltativa)", "Evita i limiti della quota gratuita condivisa di Google Books."],
+] as const;
+
+export function Settings() {
+  const [current, setCurrent] = useState<Current | null>(null);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = () =>
+    fetch("/api/settings").then((r) => r.json()).then((c: Current) => {
+      setCurrent(c);
+      setForm({ GEMINI_MODEL: c.GEMINI_MODEL.value, BACKUP_DIR: c.BACKUP_DIR.value });
+    });
+  useEffect(() => { load(); }, []);
+
+  async function save(changes: Record<string, string>) {
+    setMsg(null);
+    const res = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes) });
+    setMsg(res.ok ? "Impostazioni salvate." : "Salvataggio non riuscito.");
+    await load();
+  }
+
+  if (!current) return <p>Caricamento…</p>;
+
+  return (
+    <form className="stack" onSubmit={(e) => {
+      e.preventDefault();
+      // Le chiavi si inviano solo se è stato scritto qualcosa: un campo vuoto lascia quella già salvata.
+      save(Object.fromEntries(Object.entries(form).filter(([k, v]) => v || !SECRETS.some(([s]) => s === k))));
+    }}>
+      <h2>Impostazioni</h2>
+      {msg && <p className="note">{msg}</p>}
+      {SECRETS.map(([key, label, help]) => (
+        <label key={key} className="field">
+          {label}
+          <input type="password" autoComplete="off" value={form[key] ?? ""}
+            placeholder={current[key].set ? `Impostata (${current[key].hint}) — scrivi qui per sostituirla` : "Non impostata"}
+            onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+          <span className="muted">{help}</span>
+          {current[key].set && (
+            <button type="button" className="secondary" onClick={() => confirm("Rimuovere la chiave?") && save({ [key]: "" })}>Rimuovi chiave</button>
+          )}
+        </label>
+      ))}
+      <label className="field">
+        Modello Gemini (facoltativo)
+        <input value={form.GEMINI_MODEL ?? ""} placeholder="gemini-flash-latest" onChange={(e) => setForm({ ...form, GEMINI_MODEL: e.target.value })} />
+      </label>
+      <label className="field">
+        Cartella dei backup (facoltativa)
+        <input value={form.BACKUP_DIR ?? ""} placeholder="Predefinita: cartella data/backup accanto all'app" onChange={(e) => setForm({ ...form, BACKUP_DIR: e.target.value })} />
+        <span className="muted">Consiglio: una cartella di Google Drive sincronizzata su questo computer.</span>
+      </label>
+      <button type="submit">Salva impostazioni</button>
+    </form>
+  );
+}

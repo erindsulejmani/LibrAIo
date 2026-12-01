@@ -3,3 +3,5 @@ app/web/dist/
 data/
 .DS_Store
 .env
+build/
+release/

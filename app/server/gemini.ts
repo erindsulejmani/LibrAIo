@@ -1,3 +1,5 @@
+import { setting } from "./db.ts";
+
 export type PhotoReading = {
   tipo: "copertina" | "frontespizio" | "altro";
   title: string | null;
@@ -34,9 +36,9 @@ const SCHEMA = {
 };
 
 export async function readBookPhoto(image: Buffer, mimeType: string): Promise<PhotoReading> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("Chiave GEMINI_API_KEY mancante nel file .env.");
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const key = setting("GEMINI_API_KEY");
+  if (!key) throw new Error("Chiave API Gemini mancante: inseriscila in Impostazioni.");
+  const model = setting("GEMINI_MODEL") || "gemini-flash-latest";
 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",

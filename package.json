@@ -8,8 +8,9 @@
   },
   "scripts": {
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning app/server/index.ts",
-    "check": "tsc --noEmit"
+    "start": "node --env-file-if-exists=.env app/server/index.ts",
+    "check": "tsc --noEmit",
+    "build:app": "node scripts/build-app.mjs"
   },
   "dependencies": {
     "@zxing/browser": "^0.2.1",
@@ -25,6 +26,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
     "typescript": "^5.9.3",
     "vite": "^8.3.8"
   }

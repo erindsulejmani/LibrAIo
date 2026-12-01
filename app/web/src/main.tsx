@@ -2,10 +2,11 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AddBook } from "./AddBook.tsx";
 import { Catalog, type Book } from "./Catalog.tsx";
+import { Settings } from "./Settings.tsx";
 import "./style.css";
 
 function App() {
-  const [view, setView] = useState<"catalogo" | "aggiungi">("catalogo");
+  const [view, setView] = useState<"catalogo" | "aggiungi" | "impostazioni">("catalogo");
   const [books, setBooks] = useState<Book[] | null>(null);
 
   const load = () => fetch("/api/books").then((r) => r.json()).then(setBooks);
@@ -18,10 +19,12 @@ function App() {
         <nav className="row">
           <button className={view === "catalogo" ? "" : "secondary"} onClick={() => setView("catalogo")}>Catalogo</button>
           <button className={view === "aggiungi" ? "" : "secondary"} onClick={() => setView("aggiungi")}>Aggiungi libro</button>
+          <button className={view === "impostazioni" ? "" : "secondary"} onClick={() => setView("impostazioni")} title="Impostazioni">⚙</button>
         </nav>
       </header>
 
       {view === "aggiungi" && <AddBook onSaved={load} />}
+      {view === "impostazioni" && <Settings />}
 
       {view === "catalogo" && (
         <>

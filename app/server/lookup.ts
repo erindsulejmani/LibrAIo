@@ -1,3 +1,5 @@
+import { setting } from "./db.ts";
+
 export type BookData = {
   isbn: string;
   title: string | null;
@@ -40,7 +42,7 @@ function fromGoogleVolume(v: any): Partial<BookData> {
 }
 
 async function googleBooks(query: string): Promise<Partial<BookData> | null> {
-  const key = process.env.GOOGLE_BOOKS_API_KEY;
+  const key = setting("GOOGLE_BOOKS_API_KEY");
   const json = await getJson(
     `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}${key ? `&key=${key}` : ""}`,
   );

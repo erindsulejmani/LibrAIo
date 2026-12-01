@@ -1,0 +1,60 @@
+# Crea l'app scaricabile per Windows e Mac.
+# - Ad ogni push su main: i file sono scaricabili dalla pagina "Actions" (sezione Artifacts).
+# - Con un tag "v*" (es. v0.2.0): vengono pubblicati anche nella pagina "Releases".
+name: App scaricabile
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            zip: LibrAIo-Windows.zip
+            exe: release/LibrAIo/LibrAIo.exe
+          - os: macos-latest
+            zip: LibrAIo-Mac.zip
+            exe: release/LibrAIo/LibrAIo
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build:app
+
+      - name: Prova di avvio
+        shell: bash
+        run: |
+          "${{ matrix.exe }}" > avvio.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          curl -sf http://localhost:3000/ | grep -q "<title>LibrAIo</title>"
+          cat avvio.log
+
+      - name: Crea zip (Windows)
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path release/LibrAIo -DestinationPath ${{ matrix.zip }}
+      - name: Crea zip (Mac)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent release/LibrAIo ${{ matrix.zip }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.zip }}
+          path: ${{ matrix.zip }}
+
+      - name: Pubblica nella pagina Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.zip }}

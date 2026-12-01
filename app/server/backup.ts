@@ -1,6 +1,6 @@
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { db, COVERS_DIR, DATA_DIR } from "./db.ts";
+import { db, COVERS_DIR, DATA_DIR, setting } from "./db.ts";
 
 const KEEP = 14;
 
@@ -9,7 +9,7 @@ const KEEP = 14;
  * Impostando BACKUP_DIR su una cartella di Google Drive il backup finisce anche nel cloud.
  */
 export async function runBackup() {
-  const dir = process.env.BACKUP_DIR || path.join(DATA_DIR, "backup");
+  const dir = setting("BACKUP_DIR") || path.join(DATA_DIR, "backup");
   await mkdir(dir, { recursive: true });
 
   const file = path.join(dir, `libraio-${new Date().toISOString().slice(0, 10)}.db`);

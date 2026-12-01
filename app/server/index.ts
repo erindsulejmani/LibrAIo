@@ -1,8 +1,11 @@
+import "./quiet.ts";
 import express from "express";
+import { exec } from "node:child_process";
+import { getAsset, isSea } from "node:sea";
 import path from "node:path";
 import { networkInterfaces } from "node:os";
 import { rm, writeFile } from "node:fs/promises";
-import { db, COVERS_DIR } from "./db.ts";
+import { db, COVERS_DIR, SETTING_KEYS, saveSetting, setting, type SettingKey } from "./db.ts";
 import { normalizeIsbn } from "./isbn.ts";
 import { lookupIsbn, searchByTitle, type BookData } from "./lookup.ts";
 import { readBookPhoto } from "./gemini.ts";
@@ -21,6 +24,24 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/books", (_req, res) => {
   res.json(db.prepare("SELECT * FROM books ORDER BY title COLLATE NOCASE").all());
+});
+
+const SECRET_KEYS: SettingKey[] = ["GEMINI_API_KEY", "GOOGLE_BOOKS_API_KEY"];
+
+// Le chiavi segrete non vengono mai rimandate al browser: solo se sono impostate e le ultime 4 cifre.
+app.get("/api/settings", (_req, res) => {
+  res.json(Object.fromEntries(SETTING_KEYS.map((k) => {
+    const v = setting(k);
+    return [k, SECRET_KEYS.includes(k) ? { set: !!v, hint: v ? `…${v.slice(-4)}` : "" } : { value: v }];
+  })));
+});
+
+app.put("/api/settings", (req, res) => {
+  const body = req.body ?? {};
+  for (const k of SETTING_KEYS) {
+    if (typeof body[k] === "string") saveSetting(k, body[k].trim());
+  }
+  res.status(204).end();
 });
 
 app.get("/api/export.xlsx", async (_req, res) => {
@@ -141,10 +162,26 @@ app.delete("/api/books/:id", async (req, res) => {
 });
 
 app.use("/copertine", express.static(COVERS_DIR));
-app.use(express.static(WEB_DIST));
-app.get("/{*path}", (_req, res) => {
-  res.sendFile(path.join(WEB_DIST, "index.html"));
-});
+if (isSea()) {
+  // App scaricabile: l'interfaccia web è incorporata nell'eseguibile.
+  const sendAsset = (res: express.Response, file: string) =>
+    res.type(path.extname(file)).send(Buffer.from(getAsset(`web/${file}`)));
+  app.use((req, res, next) => {
+    try {
+      sendAsset(res, req.path.slice(1));
+    } catch {
+      next();
+    }
+  });
+  app.get("/{*path}", (_req, res) => {
+    sendAsset(res, "index.html");
+  });
+} else {
+  app.use(express.static(WEB_DIST));
+  app.get("/{*path}", (_req, res) => {
+    res.sendFile(path.join(WEB_DIST, "index.html"));
+  });
+}
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`\nLibrAIo avviato.`);
@@ -156,4 +193,8 @@ app.listen(PORT, "0.0.0.0", () => {
   }
   console.log(`\nPer chiudere: Ctrl+C oppure chiudi questa finestra.\n`);
   scheduleBackups();
+  if (isSea()) {
+    const url = `http://localhost:${PORT}`;
+    exec(process.platform === "win32" ? `start "" "${url}"` : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`);
+  }
 });

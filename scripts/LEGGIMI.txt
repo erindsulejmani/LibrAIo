@@ -1,0 +1,20 @@
+LibrAIo - catalogo della biblioteca
+===================================
+
+AVVIO
+- Windows: doppio clic su LibrAIo.exe
+  Se compare "Windows ha protetto il PC": "Ulteriori informazioni" -> "Esegui comunque".
+- Mac: doppio clic su LibrAIo
+  Se macOS lo blocca: Impostazioni di Sistema -> Privacy e sicurezza -> "Apri comunque".
+
+Si apre una finestra nera (il server: lasciala aperta finché usi l'app)
+e il browser su http://localhost:3000. Per chiudere LibrAIo chiudi la finestra nera.
+
+PRIMA CONFIGURAZIONE
+Nell'app premi l'ingranaggio (Impostazioni) e inserisci la chiave API Gemini
+(si crea gratis su https://aistudio.google.com -> "Get API key").
+
+DATI
+Catalogo e copertine sono nella cartella "data" accanto all'app.
+Non cancellarla: per spostare LibrAIo sposta l'intera cartella.
+Backup giornalieri in data/backup (o nella cartella scelta nelle Impostazioni).

@@ -1,8 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { isSea } from "node:sea";
 
-export const DATA_DIR = path.resolve(import.meta.dirname, "../../data");
+// Nell'app scaricabile i dati stanno nella cartella "data" accanto all'eseguibile.
+export const DATA_DIR = isSea()
+  ? path.join(path.dirname(process.execPath), "data")
+  : path.resolve(import.meta.dirname, "../../data");
 export const COVERS_DIR = path.join(DATA_DIR, "copertine");
 mkdirSync(COVERS_DIR, { recursive: true });
 
@@ -38,4 +42,23 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS books_isbn ON books(isbn);
+
+  CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
 `);
+
+export const SETTING_KEYS = ["GEMINI_API_KEY", "GOOGLE_BOOKS_API_KEY", "GEMINI_MODEL", "BACKUP_DIR"] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+
+/** Valore di un'impostazione: prima quella salvata nell'app, poi l'eventuale variabile del file .env. */
+export function setting(key: SettingKey): string {
+  const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined;
+  return row?.value || process.env[key] || "";
+}
+
+export function saveSetting(key: SettingKey, value: string) {
+  if (value) db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+  else db.prepare("DELETE FROM settings WHERE key = ?").run(key);
+}
