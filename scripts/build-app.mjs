@@ -43,7 +43,7 @@ writeFileSync("build/sea-config.json", JSON.stringify({
   disableExperimentalSEAWarning: true,
   assets,
 }, null, 2));
-run(process.execPath, ["--experimental-sea-config", "build/sea-config.json"]);
+execFileSync(process.execPath, ["--experimental-sea-config", "build/sea-config.json"], { stdio: "inherit" });
 
 const outDir = path.join("release", "LibrAIo");
 mkdirSync(outDir, { recursive: true });
