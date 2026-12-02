@@ -87,7 +87,7 @@ export function AddBook({ onSaved }: { onSaved: () => void }) {
     <section className="stack">
       {info && <p className="note">{info}</p>}
       {error && <p className="error">{error}</p>}
-      {busy && <p>Attendere…</p>}
+      {busy && <p className="quill" role="status">Attendere…</p>}
 
       {!draft && !busy && (
         <>

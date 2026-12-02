@@ -37,7 +37,13 @@ export function Settings() {
       // Le chiavi si inviano solo se è stato scritto qualcosa: un campo vuoto lascia quella già salvata.
       save(Object.fromEntries(Object.entries(form).filter(([k, v]) => v || !SECRETS.some(([s]) => s === k))));
     }}>
-      <h2>Impostazioni</h2>
+      <h2 className="astrolabe-title">
+        <svg className="astrolabe" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" /><circle cx="20" cy="20" r="11" />
+          <path d="M20 1v38M1 20h38M7 7l26 26M33 7L7 33" />
+        </svg>
+        Impostazioni
+      </h2>
       {msg && <p className="note">{msg}</p>}
       {SECRETS.map(([key, label, help]) => (
         <label key={key} className="field">

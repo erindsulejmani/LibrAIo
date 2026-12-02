@@ -14,25 +14,27 @@ function App() {
 
   return (
     <main>
-      <header className="row">
-        <h1>LibrAIo</h1>
-        <nav className="row">
-          <button className={view === "catalogo" ? "" : "secondary"} onClick={() => setView("catalogo")}>Catalogo</button>
-          <button className={view === "aggiungi" ? "" : "secondary"} onClick={() => setView("aggiungi")}>Aggiungi libro</button>
-          <button className={view === "impostazioni" ? "" : "secondary"} onClick={() => setView("impostazioni")} title="Impostazioni">⚙</button>
+      <header className="shelf">
+        <h1><span className="initial">L</span>ibrAIo</h1>
+        <nav className="ribbons">
+          <button className={view === "catalogo" ? "active" : ""} onClick={() => setView("catalogo")}>Catalogo</button>
+          <button className={view === "aggiungi" ? "active" : ""} onClick={() => setView("aggiungi")}>Aggiungi libro</button>
+          <button className={view === "impostazioni" ? "active" : ""} onClick={() => setView("impostazioni")} title="Impostazioni">⚙</button>
         </nav>
       </header>
 
-      {view === "aggiungi" && <AddBook onSaved={load} />}
-      {view === "impostazioni" && <Settings />}
+      <div key={view} className={`page view-${view}`}>
+        {view === "aggiungi" && <AddBook onSaved={load} />}
+        {view === "impostazioni" && <Settings />}
 
-      {view === "catalogo" && (
-        <>
-          {books === null && <p>Caricamento…</p>}
-          {books?.length === 0 && <p>Nessun libro in catalogo.</p>}
-          {!!books?.length && <Catalog books={books} onChanged={load} />}
-        </>
-      )}
+        {view === "catalogo" && (
+          <>
+            {books === null && <p>Caricamento…</p>}
+            {books?.length === 0 && <p>Nessun libro in catalogo.</p>}
+            {!!books?.length && <Catalog books={books} onChanged={load} />}
+          </>
+        )}
+      </div>
     </main>
   );
 }

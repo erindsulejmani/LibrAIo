@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { BookFields, fromDraft, toDraft, type Draft } from "./BookFields.tsx";
 
 export type Book = {
@@ -69,8 +69,8 @@ export function Catalog({ books, onChanged }: { books: Book[]; onChanged: () => 
 
       {layout === "griglia" ? (
         <div className="grid">
-          {shown.map((b) => (
-            <button key={b.id} className="card" onClick={() => setSelected(b)}>
+          {shown.map((b, i) => (
+            <button key={b.id} className="card" style={{ "--i": Math.min(i, 24) } as CSSProperties} onClick={() => setSelected(b)}>
               {b.cover_file ? <img src={`/copertine/${b.cover_file}`} alt="" /> : <div className="no-cover">{b.title}</div>}
               <strong>{b.title}</strong>
               <span className="muted">{b.authors}</span>
