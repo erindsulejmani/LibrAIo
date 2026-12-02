@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatOneDReader, type IScannerControls } from "@zxing/browser";
 import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 
-const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]]]);
+const hints = new Map<DecodeHintType, unknown>([
+  [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]],
+  [DecodeHintType.TRY_HARDER, true],
+]);
 
 /** Legge il codice a barre ISBN dalla fotocamera (o da una foto) e lo passa a onCode. */
 export function IsbnScanner({ onCode }: { onCode: (code: string) => void }) {
@@ -16,7 +19,7 @@ export function IsbnScanner({ onCode }: { onCode: (code: string) => void }) {
     let controls: IScannerControls | undefined;
     let stopped = false;
     new BrowserMultiFormatOneDReader(hints)
-      .decodeFromConstraints({ video: { facingMode: "environment" } }, videoRef.current, (result, _err, c) => {
+      .decodeFromConstraints({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } }, videoRef.current, (result, _err, c) => {
         if (result && !stopped) {
           stopped = true;
           c.stop();
@@ -49,7 +52,7 @@ export function IsbnScanner({ onCode }: { onCode: (code: string) => void }) {
   return (
     <div className="stack">
       {liveAvailable ? (
-        <video ref={videoRef} className="scanner" muted playsInline />
+        <div className="scanner-frame"><video ref={videoRef} className="scanner" muted playsInline /></div>
       ) : (
         <p className="note">Scansione dal vivo non disponibile su questa connessione (serve HTTPS). Usa la foto.</p>
       )}
