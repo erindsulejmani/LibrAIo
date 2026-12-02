@@ -46,8 +46,11 @@ async function googleBooks(query: string): Promise<Partial<BookData> | null> {
   const json = await getJson(
     `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}${key ? `&key=${key}` : ""}`,
   );
-  const v = json?.items?.[0]?.volumeInfo;
-  return v ? fromGoogleVolume(v) : null;
+  const item = json?.items?.[0];
+  if (!item) return null;
+  // I risultati della ricerca sono ridotti (spesso senza riassunto ed editore): si legge la scheda completa.
+  const full = await getJson(`https://www.googleapis.com/books/v1/volumes/${item.id}${key ? `?key=${key}` : ""}`);
+  return fromGoogleVolume(full?.volumeInfo ?? item.volumeInfo);
 }
 
 export const fromGoogleBooks = (isbn: string) => googleBooks(`isbn:${isbn}`);
@@ -56,7 +59,11 @@ export async function fromOpenLibrary(isbn: string): Promise<Partial<BookData> |
   const json = await getJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
   const b = json?.[`ISBN:${isbn}`];
   if (!b) return null;
-  const notes = typeof b.notes === "string" ? b.notes : b.notes?.value;
+  // Il riassunto è la descrizione dell'opera (work), non le note bibliografiche dell'edizione.
+  const workKey = (await getJson(`https://openlibrary.org/isbn/${isbn}.json`))?.works?.[0]?.key;
+  const work = workKey ? await getJson(`https://openlibrary.org${workKey}.json`) : null;
+  const raw = typeof work?.description === "string" ? work.description : work?.description?.value;
+  const notes = typeof raw === "string" ? raw.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim() || null : null;
   return {
     title: [b.title, b.subtitle].filter(Boolean).join(". ") || null,
     authors: b.authors?.map((a: { name: string }) => a.name).join("; ") || null,
