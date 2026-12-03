@@ -27,6 +27,13 @@ async function getJson(url: string): Promise<any> {
   }
 }
 
+/** La scheda completa di Google Books ha il riassunto in HTML: lo riduce a testo semplice. */
+const plainText = (html: string) =>
+  html.replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/\n{3,}/g, "\n\n").trim();
+
 function fromGoogleVolume(v: any): Partial<BookData> {
   return {
     title: [v.title, v.subtitle].filter(Boolean).join(". ") || null,
@@ -35,22 +42,27 @@ function fromGoogleVolume(v: any): Partial<BookData> {
     year: yearOf(v.publishedDate),
     language: v.language ?? null,
     genres: v.categories?.join("; ") ?? null,
-    description: v.description ?? null,
+    description: v.description ? plainText(v.description) : null,
     description_source: v.description ? "Google Books" : null,
     cover_url: (v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail)?.replace(/^http:/, "https:") ?? null,
   };
 }
 
-async function googleBooks(query: string): Promise<Partial<BookData> | null> {
+async function googleBooks(query: string, lang?: string | null): Promise<Partial<BookData> | null> {
   const key = setting("GOOGLE_BOOKS_API_KEY");
   const json = await getJson(
-    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}${key ? `&key=${key}` : ""}`,
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}${lang ? `&langRestrict=${encodeURIComponent(lang)}` : ""}${key ? `&key=${key}` : ""}`,
   );
-  const item = json?.items?.[0];
-  if (!item) return null;
+  const items: any[] = json?.items?.slice(0, 5) ?? [];
+  if (!items.length) return null;
   // I risultati della ricerca sono ridotti (spesso senza riassunto ed editore): si legge la scheda completa.
-  const full = await getJson(`https://www.googleapis.com/books/v1/volumes/${item.id}${key ? `?key=${key}` : ""}`);
-  return fromGoogleVolume(full?.volumeInfo ?? item.volumeInfo);
+  // Si usa il primo risultato con un riassunto vero; testi brevissimi (es. "Lorem ipsum") non valgono come riassunto.
+  const books = await Promise.all(items.map(async (item) => {
+    const full = await getJson(`https://www.googleapis.com/books/v1/volumes/${item.id}${key ? `?key=${key}` : ""}`);
+    return fromGoogleVolume(full?.volumeInfo ?? item.volumeInfo);
+  }));
+  return books.find((b) => (b.description?.length ?? 0) >= 100)
+    ?? { ...books[0], description: null, description_source: null };
 }
 
 export const fromGoogleBooks = (isbn: string) => googleBooks(`isbn:${isbn}`);
@@ -107,8 +119,11 @@ export async function lookupIsbn(isbn: string): Promise<{ data: BookData; source
 export async function searchByTitle(
   title: string,
   author: string | null,
+  lang: string | null = null,
 ): Promise<{ data: Partial<BookData>; sources: string[] }> {
-  const g = await googleBooks(`intitle:${title}${author ? ` inauthor:${author}` : ""}`);
+  // Prima l'edizione nella lingua del libro (es. un riassunto in italiano), poi qualsiasi lingua.
+  const q = `intitle:${title}${author ? ` inauthor:${author}` : ""}`;
+  const g = (lang ? await googleBooks(q, lang) : null) ?? await googleBooks(q);
   let coverUrl = g?.cover_url ?? null;
   const sources = g ? ["Google Books (ricerca per titolo)"] : [];
   if (!coverUrl) {

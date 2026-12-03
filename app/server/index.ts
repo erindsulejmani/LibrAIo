@@ -76,7 +76,7 @@ app.post("/api/analyze-photo", express.raw({ type: "image/*", limit: "20mb" }), 
   const online = isbn
     ? await lookupIsbn(isbn)
     : read.title
-      ? await searchByTitle(read.title, read.authors[0] ?? null)
+      ? await searchByTitle(read.title, read.authors[0] ?? null, read.language)
       : { data: {} as Partial<BookData>, sources: [] };
 
   // I dati letti dalla foto hanno la precedenza: descrivono l'edizione che si ha in mano.
