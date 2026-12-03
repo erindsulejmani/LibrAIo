@@ -49,7 +49,7 @@ db.exec(`
   );
 `);
 
-export const SETTING_KEYS = ["GEMINI_API_KEY", "GOOGLE_BOOKS_API_KEY", "GEMINI_MODEL", "BACKUP_DIR"] as const;
+export const SETTING_KEYS = ["GEMINI_API_KEY", "GOOGLE_BOOKS_API_KEY", "GEMINI_MODEL", "BACKUP_DIR", "APP_NAME"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /** Valore di un'impostazione: prima quella salvata nell'app, poi l'eventuale variabile del file .env. */

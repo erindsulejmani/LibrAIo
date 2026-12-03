@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 type Secret = { set: boolean; hint: string };
 type Current = {
   GEMINI_API_KEY: Secret; GOOGLE_BOOKS_API_KEY: Secret; GEMINI_MODEL: { value: string }; BACKUP_DIR: { value: string };
+  APP_NAME: { value: string };
 };
 
 const SECRETS = [
@@ -10,7 +11,7 @@ const SECRETS = [
   ["GOOGLE_BOOKS_API_KEY", "Chiave API Google Books (facoltativa)", "Evita i limiti della quota gratuita condivisa di Google Books."],
 ] as const;
 
-export function Settings() {
+export function Settings({ onSaved }: { onSaved: () => void }) {
   const [current, setCurrent] = useState<Current | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function Settings() {
   const load = () =>
     fetch("/api/settings").then((r) => r.json()).then((c: Current) => {
       setCurrent(c);
-      setForm({ GEMINI_MODEL: c.GEMINI_MODEL.value, BACKUP_DIR: c.BACKUP_DIR.value });
+      setForm({ GEMINI_MODEL: c.GEMINI_MODEL.value, BACKUP_DIR: c.BACKUP_DIR.value, APP_NAME: c.APP_NAME.value });
     });
   useEffect(() => { load(); }, []);
 
@@ -27,6 +28,7 @@ export function Settings() {
     const res = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes) });
     setMsg(res.ok ? "Impostazioni salvate." : "Salvataggio non riuscito.");
     await load();
+    onSaved();
   }
 
   if (!current) return <p>Caricamento…</p>;
@@ -45,6 +47,11 @@ export function Settings() {
         Impostazioni
       </h2>
       {msg && <p className="note">{msg}</p>}
+      <label className="field">
+        Nome dell'app
+        <input value={form.APP_NAME ?? ""} placeholder="LibrAIo" onChange={(e) => setForm({ ...form, APP_NAME: e.target.value })} />
+        <span className="muted">Appare in alto e nella scheda del browser. Lascia vuoto per "LibrAIo".</span>
+      </label>
       {SECRETS.map(([key, label, help]) => (
         <label key={key} className="field">
           {label}

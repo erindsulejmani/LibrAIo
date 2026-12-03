@@ -9,13 +9,17 @@ function App() {
   const [view, setView] = useState<"catalogo" | "aggiungi" | "impostazioni">("catalogo");
   const [books, setBooks] = useState<Book[] | null>(null);
 
+  const [name, setName] = useState("LibrAIo");
+
   const load = () => fetch("/api/books").then((r) => r.json()).then(setBooks);
-  useEffect(() => { load(); }, []);
+  const loadName = () => fetch("/api/settings").then((r) => r.json()).then((s) => setName(s.APP_NAME?.value || "LibrAIo"));
+  useEffect(() => { load(); loadName(); }, []);
+  useEffect(() => { document.title = name; }, [name]);
 
   return (
     <main>
       <header className="shelf">
-        <h1><span className="initial">L</span>ibrAIo</h1>
+        <h1><span className="initial">{name[0]}</span>{name.slice(1)}</h1>
         <nav className="ribbons">
           <button className={view === "catalogo" ? "active" : ""} onClick={() => setView("catalogo")}>Catalogo</button>
           <button className={view === "aggiungi" ? "active" : ""} onClick={() => setView("aggiungi")}>Aggiungi libro</button>
@@ -25,7 +29,7 @@ function App() {
 
       <div key={view} className={`page view-${view}`}>
         {view === "aggiungi" && <AddBook onSaved={load} />}
-        {view === "impostazioni" && <Settings />}
+        {view === "impostazioni" && <Settings onSaved={loadName} />}
 
         {view === "catalogo" && (
           <>
