@@ -1,3 +1,13 @@
+/** Spiega perché la fotocamera non si è aperta (errore di getUserMedia). */
+export function cameraError(e: Error): string {
+  const reason =
+    e.name === "NotAllowedError" ? "Il browser non ha il permesso di usare la fotocamera: consentilo dall'icona a sinistra dell'indirizzo e ricarica la pagina."
+    : e.name === "NotReadableError" ? "La fotocamera è già usata da un'altra app (es. Fotocamera di Windows, Teams): chiudila e ricarica la pagina."
+    : e.name === "NotFoundError" ? "Nessuna fotocamera trovata su questo dispositivo."
+    : `Impossibile accedere alla fotocamera (${e.name || "errore sconosciuto"}).`;
+  return `${reason} Puoi anche usare la foto o inserire il codice a mano.`;
+}
+
 /** Ridimensiona la foto (lato lungo max 1600px) e la restituisce come canvas. */
 export async function loadPhoto(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file);

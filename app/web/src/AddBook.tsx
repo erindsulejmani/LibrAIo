@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { IsbnScanner } from "./IsbnScanner.tsx";
 import { crop, loadPhoto, toBlob } from "./photo.ts";
 import { BookFields, fromDraft, toDraft, type Draft } from "./BookFields.tsx";
+import { WebcamCapture } from "./WebcamCapture.tsx";
 
 type Mode = "isbn" | "foto";
 type CoverChoice = "online" | "ritaglio" | "nessuna";
@@ -15,6 +16,7 @@ export function AddBook({ onSaved }: { onSaved: () => void }) {
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [webcam, setWebcam] = useState(false);
 
   /** Mostra la scheda a partire dalla risposta del server (ricerca ISBN o analisi foto). */
   function showResult(json: any, method: string, croppedCover: string | null) {
@@ -99,11 +101,20 @@ export function AddBook({ onSaved }: { onSaved: () => void }) {
           {mode === "foto" && (
             <div className="stack">
               <p className="note">Per i libri antichi o senza ISBN fotografa il frontespizio: contiene più informazioni della copertina.</p>
-              <label className="button">
-                Scatta o scegli una foto
-                <input type="file" accept="image/*" capture="environment" hidden
-                  onChange={(e) => e.target.files?.[0] && analyze(e.target.files[0])} />
-              </label>
+              {webcam ? (
+                <WebcamCapture onShot={(f) => { setWebcam(false); analyze(f); }} onClose={() => setWebcam(false)} />
+              ) : (
+                <>
+                  <label className="button">
+                    Scatta o scegli una foto
+                    <input type="file" accept="image/*" capture="environment" hidden
+                      onChange={(e) => e.target.files?.[0] && analyze(e.target.files[0])} />
+                  </label>
+                  {!!navigator.mediaDevices?.getUserMedia && (
+                    <button type="button" className="secondary" onClick={() => setWebcam(true)}>Scatta con la webcam</button>
+                  )}
+                </>
+              )}
             </div>
           )}
         </>

@@ -195,12 +195,33 @@ tbody tr:hover { background: rgba(244, 184, 96, .22); }
 
 .scanner-frame { position: relative; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 2px var(--oro), 0 6px 18px rgba(0, 0, 0, .4); }
 .scanner { display: block; width: 100%; max-height: 50vh; background: #000; }
-.scanner-frame::after {
-  content: ""; position: absolute; left: 6%; right: 6%; height: 2px; top: 0;
+.scanner.mirror { transform: scaleX(-1); }
+
+/* Riquadro di mira: il codice va qui dentro, orizzontale; il resto dell'immagine è scurito */
+.aim {
+  position: absolute; left: 50%; top: 50%; width: 70%; height: 38%; transform: translate(-50%, -50%);
+  border-radius: 6px; box-shadow: 0 0 0 100vmax rgba(10, 14, 28, .45);
+  background:
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) top left / 26px 3px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) top left / 3px 26px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) top right / 26px 3px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) top right / 3px 26px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) bottom left / 26px 3px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) bottom left / 3px 26px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) bottom right / 26px 3px no-repeat,
+    linear-gradient(var(--oro-chiaro), var(--oro-chiaro)) bottom right / 3px 26px no-repeat;
+}
+.aim span {
+  position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--display-sc); font-size: .85rem; color: var(--oro-chiaro); text-shadow: 0 1px 3px #000;
+}
+.aim::after {
+  content: ""; position: absolute; left: 4%; right: 4%; height: 2px; top: 0;
   background: var(--candela); box-shadow: 0 0 12px 3px rgba(244, 184, 96, .8);
   animation: incantesimo 2.4s ease-in-out infinite alternate;
 }
-@keyframes incantesimo { from { top: 8%; } to { top: 92%; } }
+@keyframes incantesimo { from { top: 10%; } to { top: 90%; } }
+.aim-tips { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
 
 /* ── Impostazioni: un astrolabio dorato ruota ─────────────────────── */
 .view-impostazioni { animation: meccanismo .7s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: 50% 0; }
