@@ -7,7 +7,7 @@ import { networkInterfaces } from "node:os";
 import { rm, writeFile } from "node:fs/promises";
 import { db, COVERS_DIR, SETTING_KEYS, saveSetting, setting, type SettingKey } from "./db.ts";
 import { normalizeIsbn } from "./isbn.ts";
-import { lookupIsbn, searchByTitle, type BookData } from "./lookup.ts";
+import { findEditions, lookupIsbn, searchByTitle, type BookData } from "./lookup.ts";
 import { readBookPhoto } from "./gemini.ts";
 import { catalogWorkbook } from "./excel.ts";
 import { scheduleBackups } from "./backup.ts";
@@ -59,6 +59,15 @@ app.get("/api/lookup/isbn/:code", async (req, res) => {
   res.json({ ...(await lookupIsbn(isbn)), existing });
 });
 
+app.get("/api/editions", async (req, res) => {
+  const { title, author, lang } = req.query;
+  if (typeof title !== "string" || !title.trim()) {
+    res.status(400).json({ error: "Serve il titolo per cercare le edizioni." });
+    return;
+  }
+  res.json(await findEditions(title.trim(), typeof author === "string" && author.trim() ? author.trim() : null, typeof lang === "string" && lang ? lang : null));
+});
+
 app.post("/api/analyze-photo", express.raw({ type: "image/*", limit: "20mb" }), async (req, res) => {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
     res.status(400).json({ error: "Nessuna immagine ricevuta." });
@@ -104,6 +113,10 @@ app.post("/api/books", async (req, res) => {
     res.status(400).json({ error: "Il titolo è obbligatorio." });
     return;
   }
+  if (typeof body.authors !== "string" || !body.authors.trim()) {
+    res.status(400).json({ error: "L'autore è obbligatorio (se è sconosciuto scrivi \"Anonimo\")." });
+    return;
+  }
   const values = FIELDS.map((f) => (body[f] === "" || body[f] === undefined ? null : body[f]));
   const { lastInsertRowid } = db
     .prepare(`INSERT INTO books (${FIELDS.join(", ")}) VALUES (${FIELDS.map(() => "?").join(", ")})`)
@@ -137,6 +150,10 @@ app.put("/api/books/:id", (req, res) => {
   const body = req.body ?? {};
   if (typeof body.title !== "string" || !body.title.trim()) {
     res.status(400).json({ error: "Il titolo è obbligatorio." });
+    return;
+  }
+  if (typeof body.authors !== "string" || !body.authors.trim()) {
+    res.status(400).json({ error: "L'autore è obbligatorio (se è sconosciuto scrivi \"Anonimo\")." });
     return;
   }
   const values = EDITABLE.map((f) => (body[f] === "" || body[f] === undefined ? null : body[f]));

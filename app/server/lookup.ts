@@ -1,4 +1,5 @@
 import { setting } from "./db.ts";
+import { normalizeIsbn } from "./isbn.ts";
 
 export type BookData = {
   isbn: string;
@@ -138,10 +139,103 @@ export async function searchByTitle(
   return {
     sources,
     data: {
+      authors: g?.authors ?? null, // uguali in tutte le edizioni: utili se la foto non li mostra
       genres: g?.genres ?? null,
       description: g?.description ?? null,
       description_source: g?.description_source ?? null,
       cover_url: coverUrl,
     },
   };
+}
+
+export type Edition = {
+  isbn: string | null; title: string | null; authors: string | null; publisher: string | null;
+  year: number | null; language: string | null; cover_url: string | null; source: string;
+};
+
+// Codici lingua di Open Library (MARC) → ISO 639-1, per le lingue più probabili in una biblioteca italiana.
+const OL_LANG: Record<string, string> = { ita: "it", eng: "en", fre: "fr", ger: "de", spa: "es", lat: "la", por: "pt", grc: "el", gre: "el" };
+
+// Se la lingua manca, il prefisso dell'ISBN indica l'area linguistica dell'editore.
+const ISBN_LANG: [string, string][] = [["97888", "it"], ["97912", "it"], ["97884", "es"], ["9782", "fr"], ["9783", "de"], ["9780", "en"], ["9781", "en"]];
+const langFromIsbn = (isbn: string | null) => (isbn ? ISBN_LANG.find(([p]) => isbn.startsWith(p))?.[1] ?? null : null);
+
+/**
+ * Tutte le edizioni trovate di un'opera (Google Books + Open Library), con copertina quando c'è,
+ * perché l'utente scelga quella che possiede. Con `lang` si tengono solo le edizioni in quella lingua
+ * (e quelle di lingua sconosciuta).
+ */
+export async function findEditions(title: string, author: string | null, lang: string | null): Promise<Edition[]> {
+  const key = setting("GOOGLE_BOOKS_API_KEY");
+  const gq = `intitle:${title}${author ? ` inauthor:${author}` : ""}`;
+  const olq = new URLSearchParams({ title, limit: "1", fields: "key,author_name" });
+  if (author) olq.set("author", author);
+
+  const [google, olWork] = await Promise.all([
+    getJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(gq)}&maxResults=40${lang ? `&langRestrict=${encodeURIComponent(lang)}` : ""}${key ? `&key=${key}` : ""}`),
+    getJson(`https://openlibrary.org/search.json?${olq}`),
+  ]);
+
+  const editions: Edition[] = (google?.items ?? []).map((it: any): Edition => {
+    const v = it.volumeInfo ?? {};
+    const ids: string[] = (v.industryIdentifiers ?? []).map((i: any) => i.identifier);
+    return {
+      isbn: ids.map(normalizeIsbn).find(Boolean) ?? null,
+      title: [v.title, v.subtitle].filter(Boolean).join(". ") || null,
+      authors: v.authors?.join("; ") ?? null,
+      publisher: v.publisher ?? null,
+      year: yearOf(v.publishedDate),
+      language: v.language ?? null,
+      cover_url: (v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail)?.replace(/^http:/, "https:") ?? null,
+      source: "Google Books",
+    };
+  });
+
+  // Open Library restituisce le edizioni 100 alla volta: dopo la prima pagina si leggono le altre
+  // in parallelo, fino a 1000 (le opere famose ne hanno centinaia, in tutte le lingue).
+  const work = olWork?.docs?.[0];
+  if (work?.key) {
+    const url = (offset: number) => `https://openlibrary.org${work.key}/editions.json?limit=100&offset=${offset}`;
+    const first = await getJson(url(0));
+    const total = Math.min(first?.size ?? 0, 1000);
+    const offsets = Array.from({ length: Math.max(0, Math.ceil(total / 100) - 1) }, (_, i) => (i + 1) * 100);
+    const pages = [first, ...(await Promise.all(offsets.map((o) => getJson(url(o)))))];
+    for (const e of pages.flatMap((p) => p?.entries ?? [])) {
+      const langCode = e.languages?.[0]?.key?.split("/").pop();
+      editions.push({
+        isbn: [...(e.isbn_13 ?? []), ...(e.isbn_10 ?? [])].map(normalizeIsbn).find(Boolean) ?? null,
+        title: [e.title, e.subtitle].filter(Boolean).join(". ") || null,
+        authors: work.author_name?.join("; ") ?? null,
+        publisher: e.publishers?.join("; ") ?? null,
+        year: yearOf(e.publish_date),
+        language: langCode ? (OL_LANG[langCode] ?? langCode) : null,
+        cover_url: e.covers?.find((c: number) => c > 0) ? `https://covers.openlibrary.org/b/id/${e.covers.find((c: number) => c > 0)}-M.jpg` : null,
+        source: "Open Library",
+      });
+    }
+  }
+
+  // Stesso ISBN da entrambe le fonti: un'unica edizione, completando i campi mancanti.
+  const byIsbn = new Map<string, Edition>();
+  const result: Edition[] = [];
+  for (const e of editions) {
+    e.language ??= langFromIsbn(e.isbn);
+    if (lang && e.language && e.language !== lang) continue;
+    // Lingua ancora ignota ma con ISBN di un'altra area (es. 978-607 Messico): se la lingua cercata
+    // ha prefissi ISBN noti, l'edizione non è in quella lingua. Senza ISBN (edizioni antiche) si tiene.
+    if (lang && !e.language && e.isbn && ISBN_LANG.some(([, l]) => l === lang)) continue;
+    const same = e.isbn ? byIsbn.get(e.isbn) : undefined;
+    if (!same) {
+      if (e.isbn) byIsbn.set(e.isbn, e);
+      result.push(e);
+      continue;
+    }
+    for (const k of ["title", "authors", "publisher", "year", "language", "cover_url"] as const) {
+      if (same[k] == null) (same as any)[k] = e[k];
+    }
+  }
+  // Prima quelle con copertina (si riconoscono a colpo d'occhio), poi dalla più recente.
+  return result
+    .sort((a, b) => Number(!!b.cover_url) - Number(!!a.cover_url) || (b.year ?? 0) - (a.year ?? 0))
+    .slice(0, 80);
 }

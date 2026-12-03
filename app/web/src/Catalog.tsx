@@ -115,8 +115,9 @@ function BookEditor({ book, onClose }: { book: Book; onClose: (changed: boolean)
       {book.cover_file && <img className="cover-large" src={`/copertine/${book.cover_file}`} alt="Copertina" />}
       {error && <p className="error">{error}</p>}
       <BookFields draft={draft} onChange={setDraft} />
+      {!draft.authors.trim() && <p className="note">Manca l'autore: è obbligatorio. Se è sconosciuto scrivi "Anonimo".</p>}
       <div className="row wrap">
-        <button type="submit" disabled={!draft.title.trim()}>Salva modifiche</button>
+        <button type="submit" disabled={!draft.title.trim() || !draft.authors.trim()}>Salva modifiche</button>
         <button type="button" className="secondary" onClick={() => onClose(false)}>Indietro</button>
         <button type="button" className="danger" onClick={() => confirm(`Eliminare "${book.title}" dal catalogo?`) && send("DELETE")}>Elimina</button>
       </div>

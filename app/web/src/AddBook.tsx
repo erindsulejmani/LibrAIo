@@ -3,6 +3,7 @@ import { IsbnScanner } from "./IsbnScanner.tsx";
 import { crop, loadPhoto, toBlob } from "./photo.ts";
 import { BookFields, fromDraft, toDraft, type Draft } from "./BookFields.tsx";
 import { WebcamCapture } from "./WebcamCapture.tsx";
+import { EditionPicker } from "./EditionPicker.tsx";
 
 type Mode = "isbn" | "foto";
 type CoverChoice = "online" | "ritaglio" | "nessuna";
@@ -134,9 +135,38 @@ export function AddBook({ onSaved }: { onSaved: () => void }) {
             )}
             <label><input type="radio" checked={cover === "nessuna"} onChange={() => setCover("nessuna")} /> Nessuna</label>
           </fieldset>
+          {/* Dalla foto l'edizione è incerta: l'elenco si apre subito. Con l'ISBN l'edizione è già quella giusta. */}
+          <EditionPicker title={draft.title} author={draft.authors} lang={draft.language} autoOpen={inputMethod !== "isbn"}
+            onPick={(e) => {
+              setDraft({
+                ...draft,
+                authors: e.authors ?? draft.authors,
+                publisher: e.publisher ?? draft.publisher,
+                year: e.year ? String(e.year) : draft.year,
+                language: e.language ?? draft.language,
+                isbn: draft.isbn || e.isbn || "",
+                cover_url: e.cover_url ?? draft.cover_url,
+              });
+              if (e.cover_url) setCover("online");
+              // Riassunto e generi dell'edizione scelta (es. il riassunto italiano dell'edizione italiana).
+              if (e.isbn) {
+                fetch(`/api/lookup/isbn/${e.isbn}`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+                  if (!j?.data?.description) return;
+                  setDraft((d) => d && {
+                    ...d,
+                    description: j.data.description,
+                    description_source: j.data.description_source ?? "",
+                    genres: j.data.genres ?? d.genres,
+                  });
+                }).catch(() => {});
+              }
+            }} />
           <BookFields draft={draft} onChange={setDraft} />
+          {!draft.authors.trim() && (
+            <p className="note">Manca l'autore: è obbligatorio. Se è sconosciuto scrivi "Anonimo".</p>
+          )}
           <div className="row">
-            <button type="submit" disabled={busy || !draft.title.trim()}>Salva nel catalogo</button>
+            <button type="submit" disabled={busy || !draft.title.trim() || !draft.authors.trim()}>Salva nel catalogo</button>
             <button type="button" className="secondary" onClick={() => { setDraft(null); setInfo(null); }}>Annulla</button>
           </div>
         </form>

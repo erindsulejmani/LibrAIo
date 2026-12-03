@@ -119,7 +119,7 @@ input, textarea, select {
 }
 input, textarea { width: 100%; box-sizing: border-box; }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--oro); box-shadow: 0 0 0 3px rgba(201, 162, 74, .35); }
-input[type="radio"] { width: auto; accent-color: var(--ceralacca); }
+input[type="radio"], input[type="checkbox"] { width: auto; accent-color: var(--ceralacca); }
 .field { display: flex; flex-direction: column; gap: 4px; font-family: var(--display-sc); font-size: .95rem; }
 .field .muted, .field input, .field textarea { font-family: var(--testo); }
 
@@ -173,6 +173,9 @@ tbody tr:hover { background: rgba(244, 184, 96, .22); }
 .covers legend { font-family: var(--display-sc); padding: 0 6px; }
 .covers label { display: flex; align-items: center; gap: 6px; }
 .covers img { width: 80px; max-height: 120px; object-fit: contain; }
+.editions { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--oro); border-radius: 4px; padding: 12px 14px 14px; }
+.editions legend { font-family: var(--display-sc); padding: 0 6px; }
+.editions .grid { max-height: 60vh; overflow-y: auto; padding: 4px 4px 8px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 
 /* ── Aggiungi libro: la pergamena si srotola; una piuma scrive durante l'attesa ── */
 .view-aggiungi { animation: srotola .8s cubic-bezier(.3, .7, .2, 1) backwards; }
