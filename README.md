@@ -1,14 +1,14 @@
 # LibrAIo
 Il tuo libraio di casa.
 
-Catalogo per una biblioteca privata: si scansiona l'ISBN o si fotografa la copertina/il frontespizio
+Catalogo per una biblioteca privata: si fotografa il codice a barre (ISBN) o la copertina/il frontespizio
 con il telefono, l'AI (Gemini) estrae i dati, l'app li completa da Google Books / Open Library e li
 salva in un database consultabile da una dashboard (ricerca, ordinamento, esportazione Excel).
 
 ## Come funziona
 - Un computer (Mac o Windows) fa da **server**: tiene il database (SQLite, file `data/libraio.db`)
   e le copertine (`data/copertine/`).
-- Telefoni e PC aprono l'app dal browser. Per la fotocamera serve HTTPS: lo forniremo con **Tailscale**.
+- Telefoni e PC collegati alla stessa rete (Wi‑Fi di casa o hotspot del telefono) aprono l'app dal browser.
 
 ## Scaricare e avviare (senza installare niente)
 1. Scarica lo zip per il tuo sistema: `LibrAIo-Windows.zip` o `LibrAIo-Mac.zip`
@@ -17,7 +17,8 @@ salva in un database consultabile da una dashboard (ricerca, ordinamento, esport
 3. Doppio clic su `LibrAIo.exe` (Windows) o `LibrAIo` (Mac). Si apre il browser su `http://localhost:3000`.
    - Windows, al primo avvio: "Windows ha protetto il PC" → *Ulteriori informazioni* → *Esegui comunque*.
    - Mac, al primo avvio: *Impostazioni di Sistema* → *Privacy e sicurezza* → *Apri comunque*.
-4. Nell'app premi **⚙ Impostazioni** e inserisci la chiave API Gemini.
+4. Nell'app premi **⚙ Impostazioni** e inserisci la chiave API Gemini e la chiave Google Books
+   (senza quest'ultima Google Books non risponde e mancano riassunti e generi).
 
 I dati (catalogo e copertine) stanno nella cartella `data` accanto all'eseguibile.
 
@@ -29,25 +30,26 @@ Serve [Node.js](https://nodejs.org) LTS (22.18 o successiva).
 
 Le chiavi si inseriscono in **⚙ Impostazioni**; in alternativa nel file `.env` (vedi `.env.example`).
 
-## Usarla dal telefono (Tailscale)
-La scansione dal vivo con la fotocamera richiede HTTPS. Tailscale (piano gratuito Personal) lo fornisce:
-1. Installa Tailscale sul computer server e su ogni telefono/PC, accedendo con lo stesso account
-   (o invitando gli altri utenti).
-2. Nella console di Tailscale (https://login.tailscale.com/admin/dns) attiva **MagicDNS** e **HTTPS Certificates**.
-3. Con LibrAIo avviato, sul computer server esegui una volta:
-   ```
-   tailscale serve --bg 3000
-   ```
-   (su Mac, se il comando non è trovato, abilita la riga di comando dal menu di Tailscale).
-4. Dal telefono apri l'indirizzo mostrato, del tipo `https://nome-computer.nome-rete.ts.net`,
-   e installa l'app sulla schermata Home:
+## Usarla dal telefono
+1. Collega il computer server e il telefono alla **stessa rete**: il Wi‑Fi di casa, oppure l'hotspot del
+   telefono (il computer si collega all'hotspot).
+2. Avvia LibrAIo: nella finestra nera compare l'indirizzo, del tipo `In rete locale: http://172.20.10.3:3000`.
+   Con l'hotspot l'indirizzo può cambiare a ogni collegamento: ricontrollalo lì.
+3. Dal telefono apri quell'indirizzo nel browser e aggiungi l'app alla schermata Home:
    - **iPhone (Safari):** tasto *Condividi* → *Aggiungi alla schermata Home*.
-   - **Android (Chrome):** menu ⋮ → *Installa app* (o *Aggiungi a schermata Home*).
+   - **Android (Chrome):** menu ⋮ → *Aggiungi a schermata Home*.
+4. Se il telefono non riesce ad aprire la pagina, il firewall del computer blocca la connessione:
+   - **Windows:** alla richiesta di Windows Defender Firewall consenti LibrAIo anche sulle reti *pubbliche*
+     (l'hotspot di solito è considerato pubblico).
+   - **Mac:** se il firewall è attivo, alla richiesta "Accettare connessioni in entrata?" scegli *Consenti*.
 
-   Il lettore di codici a barre è già dentro l'app: *Aggiungi libro* → *Codice ISBN*. Non serve scaricare altro.
+Il codice a barre (*Aggiungi libro* → *Codice ISBN*) si legge:
+- **dal vivo con la webcam** sul computer server (aperto su `http://localhost:3000`);
+- **fotografandolo** dal telefono (*Fotografa il codice a barre*): i browser dei telefoni attivano la
+  scansione dal vivo solo su HTTPS, che in rete locale non c'è.
 
-Senza Tailscale l'app funziona comunque in rete locale (`http://…:3000`): al posto della scansione
-dal vivo si fotografa il codice a barre.
+Per la scansione dal vivo anche dal telefono, o per usare l'app **fuori casa**, si può aggiungere in seguito
+Tailscale (rete privata con HTTPS, piano gratuito Personal), dopo aver attivato login e ruoli (punto 6).
 
 ## Excel e backup
 - **Esporta Excel** nel catalogo scarica tutto il catalogo in `.xlsx`.
@@ -67,7 +69,7 @@ data/         database e copertine (creata all'avvio, non versionata)
 
 ## Stato
 - [x] 1. Struttura, database, avvio Mac/Windows
-- [x] 2. Scansione ISBN + ricerca Google Books / Open Library
+- [x] 2. ISBN da foto del codice a barre + ricerca Google Books / Open Library
 - [x] 3. Foto copertina/frontespizio con Gemini + ritaglio copertina
 - [x] 4. Dashboard: griglia/tabella, ricerca, ordinamento, modifica
 - [x] 5. Esportazione Excel e backup
