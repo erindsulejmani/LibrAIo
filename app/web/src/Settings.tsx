@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FolderPicker } from "./FolderPicker.tsx";
 
 type Secret = { set: boolean; hint: string };
 type Current = {
@@ -40,6 +41,7 @@ export function Settings({ onSaved }: { onSaved: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   // La finestra di scelta della cartella si apre sul computer server: il pulsante serve solo lì.
   const onServer = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const [picking, setPicking] = useState(false);
 
   const load = () =>
     fetch("/api/settings").then((r) => r.json()).then((c: Current) => {
@@ -102,15 +104,14 @@ export function Settings({ onSaved }: { onSaved: () => void }) {
         <div className="row">
           <input id="backup-dir" value={form.BACKUP_DIR ?? ""} placeholder="Predefinita: cartella data/backup accanto all'app"
             onChange={(e) => setForm({ ...form, BACKUP_DIR: e.target.value })} />
-          {onServer && (
-            <button type="button" className="secondary" onClick={async () => {
-              const res = await fetch("/api/pick-folder", { method: "POST" });
-              const json = await res.json().catch(() => null);
-              if (!res.ok) setMsg(json?.error ?? "Impossibile aprire la scelta della cartella.");
-              else if (json.folder) setForm((f) => ({ ...f, BACKUP_DIR: json.folder }));
-            }}>Scegli cartella…</button>
+          {onServer && !picking && (
+            <button type="button" className="secondary" onClick={() => setPicking(true)}>Scegli cartella…</button>
           )}
         </div>
+        {picking && (
+          <FolderPicker start={form.BACKUP_DIR ?? ""} onClose={() => setPicking(false)}
+            onPick={(folder) => { setForm((f) => ({ ...f, BACKUP_DIR: folder })); setPicking(false); }} />
+        )}
         <span className="muted">
           Ogni giorno vi si copiano database e copertine (ultimi 14 giorni). Consiglio: una cartella di Google Drive
           sincronizzata su questo computer. Dopo la scelta premi "Salva impostazioni": verrà fatto subito un backup di prova.

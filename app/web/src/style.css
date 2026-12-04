@@ -124,6 +124,18 @@ input[type="radio"], input[type="checkbox"] { width: auto; accent-color: var(--c
 .field .muted, .field input, .field textarea { font-family: var(--testo); }
 .field .row button { flex: none; white-space: nowrap; }
 
+/* Esploratore delle cartelle per i backup */
+.folder-picker { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--oro); border-radius: 4px; padding: 12px 14px 14px; font-family: var(--testo); }
+.folder-picker legend { font-family: var(--display-sc); padding: 0 6px; }
+.folder-picker .current { font-weight: 600; word-break: break-all; }
+.folder-picker .folders { list-style: none; margin: 0; padding: 0; max-height: 45vh; overflow-y: auto; border-top: 1px solid rgba(109, 88, 64, .3); }
+.folder-picker .folders li { border-bottom: 1px solid rgba(109, 88, 64, .2); }
+.folder-picker .folders button {
+  width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 0; box-shadow: none;
+  font-family: var(--testo); font-size: 1rem; letter-spacing: 0; color: var(--inchiostro); background: none;
+}
+.folder-picker .folders button:hover { background: rgba(244, 184, 96, .22); filter: none; box-shadow: none; }
+
 .note { background: rgba(255, 250, 235, .6); border-left: 3px solid var(--oro); padding: 8px 12px; font-style: italic; }
 .error { background: rgba(122, 31, 34, .1); border-left: 3px solid var(--ceralacca); color: var(--ceralacca); padding: 8px 12px; }
 

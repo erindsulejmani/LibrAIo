@@ -1,40 +1,40 @@
-import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
 
-/**
- * Esegue un comando e restituisce il suo output (stringa vuota se l'utente annulla o il comando fallisce).
- * Niente windowsHide: su Windows nasconderebbe anche la finestra di scelta della cartella.
- * Dopo 5 minuti senza risposta il comando viene chiuso, così una finestra dimenticata non resta appesa.
- */
-const run = (cmd: string, args: string[]) =>
-  new Promise<string>((resolve) => execFile(cmd, args, { encoding: "utf8", timeout: 5 * 60 * 1000 }, (err, out) => resolve(err ? "" : out.trim())));
+export type FolderListing = {
+  path: string | null; // null = elenco dei punti di partenza
+  parent: string | null;
+  folders: { name: string; path: string }[];
+};
 
-// Windows: finestra "Sfoglia cartelle" davanti al browser. Serve una finestra "proprietaria" visibile e attiva
-// (minuscola e fuori schermo), altrimenti la finestra di scelta può aprirsi dietro le altre.
-// L'output è in UTF-8 per i percorsi con lettere accentate.
-const WINDOWS_SCRIPT = [
-  "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
-  "Add-Type -AssemblyName System.Windows.Forms, System.Drawing",
-  "$owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false; StartPosition = 'Manual'; Location = New-Object System.Drawing.Point(-2000, -2000); Size = New-Object System.Drawing.Size(1, 1) }",
-  "$owner.Show()",
-  "$owner.Activate()",
-  "$d = New-Object System.Windows.Forms.FolderBrowserDialog",
-  "$d.Description = 'Cartella dei backup di LibrAIo'",
-  "$ok = $d.ShowDialog($owner) -eq 'OK'",
-  "$owner.Close()",
-  "if ($ok) { [Console]::Out.Write($d.SelectedPath) }",
-].join("; ");
-
-/**
- * Apre sul computer che fa da server la finestra di sistema per scegliere una cartella.
- * Restituisce il percorso scelto, null se l'utente annulla, undefined se il sistema non è supportato.
- */
-export async function pickFolder(): Promise<string | null | undefined> {
+/** Punti di partenza: cartelle dell'utente, eventuale Google Drive e dischi (Windows) o volumi (Mac). */
+function roots(): { name: string; path: string }[] {
+  const home = homedir();
+  const list = [
+    { name: "Cartella utente", path: home },
+    { name: "Desktop", path: path.join(home, "Desktop") },
+    { name: "Documenti", path: path.join(home, "Documents") },
+    { name: "Google Drive", path: path.join(home, "Library", "CloudStorage") }, // Google Drive per Mac
+  ];
   if (process.platform === "win32") {
-    return (await run("powershell.exe", ["-NoProfile", "-STA", "-Command", WINDOWS_SCRIPT])) || null;
+    for (const letter of "CDEFGHIJKLMNOPQRSTUVWXYZ") list.push({ name: `Disco ${letter}:`, path: `${letter}:\\` });
+  } else {
+    list.push({ name: "Volumi e dischi esterni", path: "/Volumes" });
   }
-  if (process.platform === "darwin") {
-    const out = await run("osascript", ["-e", 'POSIX path of (choose folder with prompt "Cartella dei backup di LibrAIo")']);
-    return out ? out.replace(/\/$/, "") : null;
-  }
-  return undefined;
+  return list.filter((r) => existsSync(r.path));
+}
+
+/** Sottocartelle di una cartella (senza quelle nascoste o di sistema), per scegliere dove salvare i backup. */
+export async function listFolders(dir: string | null): Promise<FolderListing> {
+  if (!dir) return { path: null, parent: null, folders: roots() };
+  const full = path.resolve(dir);
+  const entries = await readdir(full, { withFileTypes: true });
+  const folders = entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !e.name.startsWith("$") && e.name !== "System Volume Information")
+    .map((e) => ({ name: e.name, path: path.join(full, e.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "it", { numeric: true }));
+  const parent = path.dirname(full);
+  return { path: full, parent: parent === full ? null : parent, folders };
 }

@@ -12,7 +12,7 @@ import { findEditions, lookupIsbn, searchByTitle, type BookData } from "./lookup
 import { readBookPhoto } from "./gemini.ts";
 import { catalogWorkbook } from "./excel.ts";
 import { runBackup, scheduleBackups } from "./backup.ts";
-import { pickFolder } from "./folder.ts";
+import { listFolders } from "./folder.ts";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const WEB_DIST = path.resolve(import.meta.dirname, "../web/dist");
@@ -58,20 +58,19 @@ app.put("/api/settings", async (req, res) => {
   res.status(204).end();
 });
 
-// Finestra di sistema per scegliere la cartella dei backup. Si apre sul computer che fa da server,
-// quindi è consentita solo dal computer stesso (non da telefoni o altri PC della rete).
+// Elenco delle cartelle del computer server, per scegliere dove salvare i backup.
+// Consentito solo dal computer stesso: telefoni e altri PC della rete non possono sfogliare le cartelle.
 const isLocal = (ip: string | undefined) => ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
-app.post("/api/pick-folder", async (req, res) => {
+app.get("/api/folders", async (req, res) => {
   if (!isLocal(req.socket.remoteAddress)) {
     res.status(403).json({ error: "La cartella si sceglie dal computer su cui gira l'app." });
     return;
   }
-  const folder = await pickFolder();
-  if (folder === undefined) {
-    res.status(501).json({ error: "Su questo sistema scrivi il percorso a mano." });
-    return;
+  try {
+    res.json(await listFolders(typeof req.query.path === "string" && req.query.path ? req.query.path : null));
+  } catch (e) {
+    res.status(400).json({ error: `Impossibile aprire la cartella (${(e as Error).message}).` });
   }
-  res.json({ folder });
 });
 
 // Indirizzi con cui telefoni e altri PC della stessa rete (Wi‑Fi o hotspot) raggiungono l'app.
