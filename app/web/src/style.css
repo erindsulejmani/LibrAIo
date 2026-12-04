@@ -149,6 +149,20 @@ input[type="radio"], input[type="checkbox"] { width: auto; accent-color: var(--c
   box-shadow: 0 0 0 1px var(--oro), 0 14px 22px rgba(40, 20, 5, .5), 0 0 18px rgba(244, 184, 96, .5);
 }
 .card strong { font-weight: 600; line-height: 1.2; }
+.card strong .volume { font-weight: 400; font-style: italic; color: var(--inchiostro-tenue); }
+.card .location { font-family: var(--display-sc); font-size: .8rem; color: #7a5a1e; }
+
+/* Barra del catalogo e filtri: vanno a capo sugli schermi stretti invece di uscire dallo schermo */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.toolbar > * { flex: 1 1 auto; }
+.toolbar select { min-width: 0; }
+select { max-width: 100%; }
+.filters {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; align-items: end;
+  padding: 12px 14px; border: 1px dashed var(--oro); border-radius: 4px; background: rgba(255, 250, 235, .45);
+  animation: apri .3s ease-out;
+}
+.filters select { width: 100%; }
 
 /* Animazione del Catalogo: i libri vengono sfilati dallo scaffale, uno dopo l'altro */
 .view-catalogo .card { animation: sfila .6s cubic-bezier(.2, .8, .25, 1) both; animation-delay: calc(var(--i, 0) * 45ms); transform-origin: bottom center; }
@@ -226,6 +240,13 @@ tbody tr:hover { background: rgba(244, 184, 96, .22); }
 @keyframes incantesimo { from { top: 10%; } to { top: 90%; } }
 .aim-tips { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
 
+/* Impostazioni → Apri dal telefono: QR su fondo bianco, perché la fotocamera lo legga bene */
+.phone-access { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 14px; border: 1px solid var(--oro); border-radius: 4px; }
+.phone-access h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.4rem; }
+.phone-access .qr { width: 210px; height: 210px; padding: 8px; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px var(--oro), 0 6px 14px rgba(40, 20, 5, .3); }
+.phone-access .qr svg { display: block; width: 100%; height: 100%; }
+.phone-access strong { display: block; white-space: nowrap; font-size: 1.15rem; }
+
 /* ── Impostazioni: un astrolabio dorato ruota ─────────────────────── */
 .view-impostazioni { animation: meccanismo .7s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: 50% 0; }
 @keyframes meccanismo { from { opacity: 0; transform: rotate(-1.5deg) scale(.97); } }
@@ -242,6 +263,8 @@ tbody tr:hover { background: rgba(244, 184, 96, .22); }
   .ribbons button.active { height: 100px; }
   .ribbons button:last-child { width: 44px; }
   .page { margin-top: 40px; }
+  .toolbar select { flex-basis: 100%; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 18px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -1,5 +1,6 @@
 import "./quiet.ts";
 import express from "express";
+import QRCode from "qrcode";
 import { exec } from "node:child_process";
 import { getAsset, isSea } from "node:sea";
 import path from "node:path";
@@ -42,6 +43,22 @@ app.put("/api/settings", (req, res) => {
     if (typeof body[k] === "string") saveSetting(k, body[k].trim());
   }
   res.status(204).end();
+});
+
+// Indirizzi con cui telefoni e altri PC della stessa rete (Wi‑Fi o hotspot) raggiungono l'app.
+// Letti a ogni richiesta: se il computer cambia rete, l'indirizzo si aggiorna senza riavviare.
+const VIRTUAL = /vEthernet|WSL|Hyper-V|VirtualBox|VMware|Docker|Loopback|Tailscale|ZeroTier|utun|bridge|awdl|llw/i;
+function lanAddresses() {
+  return Object.entries(networkInterfaces())
+    .filter(([name]) => !VIRTUAL.test(name))
+    .flatMap(([, addrs]) => addrs ?? [])
+    .filter((a) => a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.") && !/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(a.address))
+    .map((a) => `http://${a.address}:${PORT}`);
+}
+
+app.get("/api/network", async (_req, res) => {
+  const urls = lanAddresses();
+  res.json({ urls, qr: urls[0] ? await QRCode.toString(urls[0], { type: "svg", margin: 1 }) : null });
 });
 
 app.get("/api/export.xlsx", async (_req, res) => {
@@ -92,6 +109,7 @@ app.post("/api/analyze-photo", express.raw({ type: "image/*", limit: "20mb" }), 
   const data = {
     isbn,
     title: read.title ?? online.data.title ?? null,
+    volume: read.volume ?? null,
     authors: read.authors.length ? read.authors.join("; ") : (online.data.authors ?? null),
     publisher: read.publisher ?? online.data.publisher ?? null,
     year: read.year ?? online.data.year ?? null,
@@ -105,7 +123,7 @@ app.post("/api/analyze-photo", express.raw({ type: "image/*", limit: "20mb" }), 
   res.json({ tipo: read.tipo, cover_box: read.cover_box, data, sources: ["Gemini (foto)", ...online.sources], existing });
 });
 
-const FIELDS = ["isbn", "title", "authors", "publisher", "year", "language", "genres", "description", "description_source", "input_method"] as const;
+const FIELDS = ["isbn", "title", "volume", "authors", "publisher", "year", "language", "genres", "description", "description_source", "location", "input_method"] as const;
 
 app.post("/api/books", async (req, res) => {
   const body = req.body ?? {};
@@ -203,11 +221,7 @@ if (isSea()) {
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`\nLibrAIo avviato.`);
   console.log(`  Su questo computer: http://localhost:${PORT}`);
-  for (const addrs of Object.values(networkInterfaces())) {
-    for (const a of addrs ?? []) {
-      if (a.family === "IPv4" && !a.internal) console.log(`  In rete locale:     http://${a.address}:${PORT}`);
-    }
-  }
+  for (const url of lanAddresses()) console.log(`  In rete locale:     ${url}`);
   console.log(`\nPer chiudere: Ctrl+C oppure chiudi questa finestra.\n`);
   scheduleBackups();
   if (isSea()) {

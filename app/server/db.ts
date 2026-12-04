@@ -49,6 +49,11 @@ db.exec(`
   );
 `);
 
+// Colonne aggiunte dopo la prima versione: si creano nei database già esistenti.
+const bookColumns = (db.prepare("PRAGMA table_info(books)").all() as { name: string }[]).map((c) => c.name);
+if (!bookColumns.includes("location")) db.exec("ALTER TABLE books ADD COLUMN location TEXT"); // dove sta il libro (scaffale, stanza…)
+if (!bookColumns.includes("volume")) db.exec("ALTER TABLE books ADD COLUMN volume TEXT"); // per le opere in più volumi (es. "Vol. 2")
+
 export const SETTING_KEYS = ["GEMINI_API_KEY", "GOOGLE_BOOKS_API_KEY", "GEMINI_MODEL", "BACKUP_DIR", "APP_NAME"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

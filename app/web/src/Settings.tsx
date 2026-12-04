@@ -11,6 +11,29 @@ const SECRETS = [
   ["GOOGLE_BOOKS_API_KEY", "Chiave API Google Books (facoltativa)", "Evita i limiti della quota gratuita condivisa di Google Books."],
 ] as const;
 
+/** Indirizzo e codice QR per aprire l'app da un telefono collegato alla stessa rete (Wi‑Fi o hotspot). */
+function PhoneAccess() {
+  const [net, setNet] = useState<{ urls: string[]; qr: string | null } | null>(null);
+  useEffect(() => { fetch("/api/network").then((r) => r.json()).then(setNet); }, []);
+  if (!net) return null;
+  return (
+    <section className="phone-access">
+      <h3>Apri dal telefono</h3>
+      {net.qr ? (
+        <>
+          {/* SVG generato dal server con la libreria qrcode a partire dall'indirizzo locale */}
+          <div className="qr" dangerouslySetInnerHTML={{ __html: net.qr }} />
+          <p>Inquadra il codice con la fotocamera del telefono, oppure apri nel browser:<strong>{net.urls[0]}</strong></p>
+          {net.urls.length > 1 && <p className="muted">Altri indirizzi di questo computer: {net.urls.slice(1).join(", ")}</p>}
+          <p className="muted">Il telefono deve essere collegato alla stessa rete di questo computer (Wi‑Fi o hotspot). Se il computer cambia rete l'indirizzo cambia: torna qui per il nuovo codice.</p>
+        </>
+      ) : (
+        <p className="note">Questo computer non è collegato a nessuna rete: collegalo al Wi‑Fi o all'hotspot del telefono e riapri questa pagina.</p>
+      )}
+    </section>
+  );
+}
+
 export function Settings({ onSaved }: { onSaved: () => void }) {
   const [current, setCurrent] = useState<Current | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -47,6 +70,7 @@ export function Settings({ onSaved }: { onSaved: () => void }) {
         Impostazioni
       </h2>
       {msg && <p className="note">{msg}</p>}
+      <PhoneAccess />
       <label className="field">
         Nome dell'app
         <input value={form.APP_NAME ?? ""} placeholder="LibrAIo" onChange={(e) => setForm({ ...form, APP_NAME: e.target.value })} />

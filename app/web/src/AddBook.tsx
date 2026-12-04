@@ -94,7 +94,7 @@ export function AddBook({ onSaved }: { onSaved: () => void }) {
 
       {!draft && !busy && (
         <>
-          <div className="row">
+          <div className="row wrap">
             <button className={mode === "isbn" ? "" : "secondary"} onClick={() => setMode("isbn")}>Codice ISBN</button>
             <button className={mode === "foto" ? "" : "secondary"} onClick={() => setMode("foto")}>Foto copertina / frontespizio</button>
           </div>

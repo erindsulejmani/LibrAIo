@@ -3,6 +3,7 @@ import { setting } from "./db.ts";
 export type PhotoReading = {
   tipo: "copertina" | "frontespizio" | "altro";
   title: string | null;
+  volume: string | null;
   authors: string[];
   publisher: string | null;
   year: number | null;
@@ -15,6 +16,7 @@ export type PhotoReading = {
 const PROMPT = `Questa è la foto di un libro: la copertina oppure il frontespizio (la pagina interna con titolo, autore, editore, anno).
 Trascrivi SOLO informazioni leggibili nell'immagine. Non indovinare e non usare conoscenze esterne: se un dato non è visibile, usa null (o lista vuota per gli autori).
 - tipo: "copertina", "frontespizio" oppure "altro" se non è nessuno dei due.
+- volume: per le opere in più volumi o tomi, il volume di questo libro come stampato (es. "Vol. 2", "Tomo primo"); altrimenti null.
 - year: anno di pubblicazione solo se stampato nell'immagine.
 - isbn: solo se stampato nell'immagine.
 - language: codice ISO 639-1 della lingua del titolo (es. "it").
@@ -25,6 +27,7 @@ const SCHEMA = {
   properties: {
     tipo: { type: "STRING", enum: ["copertina", "frontespizio", "altro"] },
     title: { type: "STRING", nullable: true },
+    volume: { type: "STRING", nullable: true },
     authors: { type: "ARRAY", items: { type: "STRING" } },
     publisher: { type: "STRING", nullable: true },
     year: { type: "INTEGER", nullable: true },
@@ -32,7 +35,7 @@ const SCHEMA = {
     language: { type: "STRING", nullable: true },
     cover_box: { type: "ARRAY", items: { type: "INTEGER" }, nullable: true },
   },
-  required: ["tipo", "title", "authors", "publisher", "year", "isbn", "language", "cover_box"],
+  required: ["tipo", "title", "volume", "authors", "publisher", "year", "isbn", "language", "cover_box"],
 };
 
 export async function readBookPhoto(image: Buffer, mimeType: string): Promise<PhotoReading> {
