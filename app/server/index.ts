@@ -11,7 +11,8 @@ import { normalizeIsbn } from "./isbn.ts";
 import { findEditions, lookupIsbn, searchByTitle, type BookData } from "./lookup.ts";
 import { readBookPhoto } from "./gemini.ts";
 import { catalogWorkbook } from "./excel.ts";
-import { scheduleBackups } from "./backup.ts";
+import { runBackup, scheduleBackups } from "./backup.ts";
+import { pickFolder } from "./folder.ts";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const WEB_DIST = path.resolve(import.meta.dirname, "../web/dist");
@@ -37,12 +38,40 @@ app.get("/api/settings", (_req, res) => {
   })));
 });
 
-app.put("/api/settings", (req, res) => {
+app.put("/api/settings", async (req, res) => {
   const body = req.body ?? {};
+  const oldBackupDir = setting("BACKUP_DIR");
   for (const k of SETTING_KEYS) {
     if (typeof body[k] === "string") saveSetting(k, body[k].trim());
   }
+  // Nuova cartella di backup: si prova subito a scriverci, così un percorso sbagliato emerge ora e non di notte.
+  if (setting("BACKUP_DIR") !== oldBackupDir) {
+    try {
+      const file = await runBackup();
+      res.json({ backup: file });
+    } catch (e) {
+      saveSetting("BACKUP_DIR", oldBackupDir);
+      res.status(400).json({ error: `Impossibile salvare il backup in quella cartella (${(e as Error).message}). È rimasta quella di prima.` });
+    }
+    return;
+  }
   res.status(204).end();
+});
+
+// Finestra di sistema per scegliere la cartella dei backup. Si apre sul computer che fa da server,
+// quindi è consentita solo dal computer stesso (non da telefoni o altri PC della rete).
+const isLocal = (ip: string | undefined) => ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
+app.post("/api/pick-folder", async (req, res) => {
+  if (!isLocal(req.socket.remoteAddress)) {
+    res.status(403).json({ error: "La cartella si sceglie dal computer su cui gira l'app." });
+    return;
+  }
+  const folder = await pickFolder();
+  if (folder === undefined) {
+    res.status(501).json({ error: "Su questo sistema scrivi il percorso a mano." });
+    return;
+  }
+  res.json({ folder });
 });
 
 // Indirizzi con cui telefoni e altri PC della stessa rete (Wi‑Fi o hotspot) raggiungono l'app.

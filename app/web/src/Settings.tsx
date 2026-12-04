@@ -38,6 +38,8 @@ export function Settings({ onSaved }: { onSaved: () => void }) {
   const [current, setCurrent] = useState<Current | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
+  // La finestra di scelta della cartella si apre sul computer server: il pulsante serve solo lì.
+  const onServer = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
   const load = () =>
     fetch("/api/settings").then((r) => r.json()).then((c: Current) => {
@@ -49,7 +51,10 @@ export function Settings({ onSaved }: { onSaved: () => void }) {
   async function save(changes: Record<string, string>) {
     setMsg(null);
     const res = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes) });
-    setMsg(res.ok ? "Impostazioni salvate." : "Salvataggio non riuscito.");
+    const json = res.status === 204 ? null : await res.json().catch(() => null);
+    setMsg(!res.ok ? (json?.error ?? "Salvataggio non riuscito.")
+      : json?.backup ? `Impostazioni salvate. Backup di prova creato: ${json.backup}`
+      : "Impostazioni salvate.");
     await load();
     onSaved();
   }
@@ -92,11 +97,25 @@ export function Settings({ onSaved }: { onSaved: () => void }) {
         Modello Gemini (facoltativo)
         <input value={form.GEMINI_MODEL ?? ""} placeholder="gemini-flash-latest" onChange={(e) => setForm({ ...form, GEMINI_MODEL: e.target.value })} />
       </label>
-      <label className="field">
-        Cartella dei backup (facoltativa)
-        <input value={form.BACKUP_DIR ?? ""} placeholder="Predefinita: cartella data/backup accanto all'app" onChange={(e) => setForm({ ...form, BACKUP_DIR: e.target.value })} />
-        <span className="muted">Consiglio: una cartella di Google Drive sincronizzata su questo computer.</span>
-      </label>
+      <div className="field">
+        <label htmlFor="backup-dir">Cartella dei backup (facoltativa)</label>
+        <div className="row">
+          <input id="backup-dir" value={form.BACKUP_DIR ?? ""} placeholder="Predefinita: cartella data/backup accanto all'app"
+            onChange={(e) => setForm({ ...form, BACKUP_DIR: e.target.value })} />
+          {onServer && (
+            <button type="button" className="secondary" onClick={async () => {
+              const res = await fetch("/api/pick-folder", { method: "POST" });
+              const json = await res.json().catch(() => null);
+              if (!res.ok) setMsg(json?.error ?? "Impossibile aprire la scelta della cartella.");
+              else if (json.folder) setForm((f) => ({ ...f, BACKUP_DIR: json.folder }));
+            }}>Scegli cartella…</button>
+          )}
+        </div>
+        <span className="muted">
+          Ogni giorno vi si copiano database e copertine (ultimi 14 giorni). Consiglio: una cartella di Google Drive
+          sincronizzata su questo computer. Dopo la scelta premi "Salva impostazioni": verrà fatto subito un backup di prova.
+        </span>
+      </div>
       <button type="submit">Salva impostazioni</button>
     </form>
   );

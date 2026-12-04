@@ -122,6 +122,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--o
 input[type="radio"], input[type="checkbox"] { width: auto; accent-color: var(--ceralacca); }
 .field { display: flex; flex-direction: column; gap: 4px; font-family: var(--display-sc); font-size: .95rem; }
 .field .muted, .field input, .field textarea { font-family: var(--testo); }
+.field .row button { flex: none; white-space: nowrap; }
 
 .note { background: rgba(255, 250, 235, .6); border-left: 3px solid var(--oro); padding: 8px 12px; font-style: italic; }
 .error { background: rgba(122, 31, 34, .1); border-left: 3px solid var(--ceralacca); color: var(--ceralacca); padding: 8px 12px; }
