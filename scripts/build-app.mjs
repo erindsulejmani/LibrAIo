@@ -50,6 +50,15 @@ mkdirSync(outDir, { recursive: true });
 const exe = path.join(outDir, win ? "LibrAIo.exe" : "LibrAIo");
 copyFileSync(process.execPath, exe);
 
+// Windows: icona (libro aperto) e nome dell'app al posto di quelli di Node.js. Va fatto prima di inserire l'app.
+if (win) {
+  const { rcedit } = await import("rcedit");
+  await rcedit(exe, {
+    icon: "scripts/LibrAIo.ico",
+    "version-string": { FileDescription: "LibrAIo", ProductName: "LibrAIo", OriginalFilename: "LibrAIo.exe" },
+  });
+}
+
 if (mac) run("codesign", ["--remove-signature", exe]);
 const postject = path.join("node_modules", ".bin", win ? "postject.cmd" : "postject");
 run(postject, [

@@ -3,8 +3,8 @@
   "short_name": "LibrAIo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf8f5",
-  "theme_color": "#5b3a1e",
+  "background_color": "#0f1626",
+  "theme_color": "#0f1626",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }

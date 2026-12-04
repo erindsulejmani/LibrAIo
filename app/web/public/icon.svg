@@ -1,7 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#5b3a1e"/>
-  <rect x="120" y="120" width="60" height="272" rx="8" fill="#faf8f5"/>
-  <rect x="196" y="140" width="60" height="252" rx="8" fill="#e6c79c"/>
-  <rect x="272" y="120" width="60" height="272" rx="8" fill="#faf8f5"/>
-  <rect x="338" y="150" width="56" height="246" rx="8" fill="#e6c79c" transform="rotate(12 366 273)"/>
+  <defs>
+    <radialGradient id="luce" cx="50%" cy="38%" r="60%">
+      <stop offset="0" stop-color="#2a3a63"/>
+      <stop offset="1" stop-color="#0f1626"/>
+    </radialGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecd08a"/>
+      <stop offset="1" stop-color="#b8903a"/>
+    </linearGradient>
+  </defs>
+  <!-- fondo blu notte con bordo dorato -->
+  <rect width="512" height="512" rx="112" fill="url(#luce)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="url(#oro)" stroke-width="8" opacity=".85"/>
+  <!-- copertina rossa sotto le pagine -->
+  <path d="M256 196 C196 164 122 162 70 176 L70 392 C122 378 196 380 256 412 C316 380 390 378 442 392 L442 176 C390 162 316 164 256 196 Z" fill="#8c2427"/>
+  <!-- pagine aperte -->
+  <path d="M256 182 C206 148 140 142 92 156 L92 372 C140 358 206 362 256 394 Z" fill="#eedfbf"/>
+  <path d="M256 182 C306 148 372 142 420 156 L420 372 C372 358 306 362 256 394 Z" fill="#f7eedb"/>
+  <!-- righe di testo -->
+  <g stroke="#c9a24a" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M124 206 C162 198 198 202 228 214"/>
+    <path d="M124 246 C162 238 198 242 228 254"/>
+    <path d="M124 286 C162 278 198 282 228 294"/>
+    <path d="M284 214 C314 202 350 198 388 206"/>
+    <path d="M284 254 C314 242 350 238 388 246"/>
+    <path d="M284 294 C314 282 350 278 388 286"/>
+  </g>
+  <!-- dorso -->
+  <path d="M256 182 L256 394" stroke="url(#oro)" stroke-width="8" stroke-linecap="round"/>
+  <!-- stella dorata sopra il libro -->
+  <path d="M256 64 L268 106 L310 118 L268 130 L256 172 L244 130 L202 118 L244 106 Z" fill="url(#oro)"/>
 </svg>
