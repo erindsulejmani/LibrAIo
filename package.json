@@ -10,7 +10,8 @@
     "build": "vite build",
     "start": "node --env-file-if-exists=.env app/server/index.ts",
     "check": "tsc --noEmit",
-    "build:app": "node scripts/build-app.mjs"
+    "build:app": "node scripts/build-app.mjs",
+    "chiavetta": "node scripts/prepara-chiavetta.mjs"
   },
   "dependencies": {
     "@zxing/browser": "^0.2.1",
