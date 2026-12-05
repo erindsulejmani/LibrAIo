@@ -30,10 +30,9 @@ con **macOS 11 Big Sur o successivo**. Contiene Node.js 22 LTS (Node 24 richiede
 
 I dati (catalogo e copertine) stanno nella cartella `data` accanto all'eseguibile.
 
-## Chiavetta per installare dal cliente
+## Chiavetta per installare su un Mac del cliente
 `npm run chiavetta` crea la cartella `Chiavetta LibrAIo` (non versionata) da copiare su una chiavetta USB:
-- `Mac/LibrAIo-Mac.dmg` – Mac Intel e Apple Silicon, macOS 11 o successivo;
-- `Windows/LibrAIo/` – Windows 10 e 11, già estratta;
+- `LibrAIo-Mac.dmg` – Mac Intel e Apple Silicon, macOS 11 o successivo;
 - `ISTRUZIONI.txt` – installazione passo passo e prima configurazione (testo in `scripts/ISTRUZIONI-CHIAVETTA.txt`);
 - `versione.txt` – da quale build viene.
 
@@ -46,14 +45,14 @@ Serve [Node.js](https://nodejs.org) LTS (22.18 o successiva).
 - **Windows:** doppio clic su `avvio-windows/Avvia LibrAIo.bat`
 - Per creare l'eseguibile del proprio sistema: `npm run build:app` (risultato in `release/LibrAIo`).
   Sul Mac lo script scarica da nodejs.org il Node.js 22 per Intel e per Apple Silicon (versione e impronte
-  SHA-256 fisse in `scripts/build-app.mjs`) e li unisce in un eseguibile universale.
+  SHA-256 fisse in `scripts/build-mac.mjs`) e li unisce in un eseguibile universale.
 
 Le chiavi si inseriscono in **⚙ Impostazioni**; in alternativa nel file `.env` (vedi `.env.example`).
 
 ## Usarla dal telefono
 1. Collega il computer server e il telefono alla **stessa rete**: il Wi‑Fi di casa, oppure l'hotspot del
    telefono (il computer si collega all'hotspot).
-2. Avvia LibrAIo: nella finestra del server (nera su Windows, il Terminale sul Mac) compare l'indirizzo, del tipo `In rete locale: http://172.20.10.3:3000`.
+2. Avvia LibrAIo: nella finestra nera (sul Mac: la finestra del Terminale) compare l'indirizzo, del tipo `In rete locale: http://172.20.10.3:3000`.
    Con l'hotspot l'indirizzo può cambiare a ogni collegamento: ricontrollalo lì.
 3. Dal telefono apri quell'indirizzo nel browser e aggiungi l'app alla schermata Home:
    - **iPhone (Safari):** tasto *Condividi* → *Aggiungi alla schermata Home*.

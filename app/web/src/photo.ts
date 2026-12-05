@@ -2,7 +2,7 @@
 export function cameraError(e: Error): string {
   const reason =
     e.name === "NotAllowedError" ? "Il browser non ha il permesso di usare la fotocamera: consentilo dall'icona a sinistra dell'indirizzo e ricarica la pagina. Sul Mac controlla anche Impostazioni di Sistema → Privacy e sicurezza → Fotocamera: il browser deve essere attivo."
-    : e.name === "NotReadableError" ? "La fotocamera è già usata da un'altra app (es. Teams, FaceTime, Fotocamera di Windows): chiudila e ricarica la pagina."
+    : e.name === "NotReadableError" ? "La fotocamera è già usata da un'altra app (es. Fotocamera di Windows, Teams, FaceTime): chiudila e ricarica la pagina."
     : e.name === "NotFoundError" ? "Nessuna fotocamera trovata su questo dispositivo."
     : `Impossibile accedere alla fotocamera (${e.name || "errore sconosciuto"}).`;
   return `${reason} Puoi anche usare la foto o inserire il codice a mano.`;
