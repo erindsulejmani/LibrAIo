@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { accessSync, constants, mkdirSync } from "node:fs";
 import path from "node:path";
 import { isSea } from "node:sea";
 
@@ -8,9 +8,37 @@ export const DATA_DIR = isSea()
   ? path.join(path.dirname(process.execPath), "data")
   : path.resolve(import.meta.dirname, "../../data");
 export const COVERS_DIR = path.join(DATA_DIR, "copertine");
-mkdirSync(COVERS_DIR, { recursive: true });
 
-export const db = new DatabaseSync(path.join(DATA_DIR, "libraio.db"));
+/** Vero se la cartella è su un disco di sola lettura (macOS su un .dmg risponde ENOENT invece di EROFS a mkdir). */
+function isReadOnly(dir: string) {
+  try {
+    accessSync(dir, constants.W_OK);
+    return false;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EROFS";
+  }
+}
+
+function openDatabase() {
+  try {
+    mkdirSync(COVERS_DIR, { recursive: true });
+    return new DatabaseSync(path.join(DATA_DIR, "libraio.db"));
+  } catch (e) {
+    // Succede soprattutto sul Mac, se l'app sta in Scrivania/Documenti/Download e si è negato l'accesso a quella cartella.
+    console.error(`\nImpossibile usare la cartella dei dati: ${DATA_DIR}\n(${(e as Error).message})\n`);
+    if (isReadOnly(path.dirname(DATA_DIR))) {
+      // Avviata direttamente dall'immagine disco (.dmg) o da un disco protetto.
+      console.error("LibrAIo è su un disco di sola lettura (ad esempio l'immagine disco .dmg).");
+      console.error("Trascina prima la cartella LibrAIo in Applicazioni (o sulla Scrivania) e avviala da lì.\n");
+    } else if (process.platform === "darwin") {
+      console.error("Sul Mac: Impostazioni di Sistema → Privacy e sicurezza → File e cartelle → Terminale:");
+      console.error("consenti l'accesso alla cartella in cui si trova LibrAIo (es. Scrivania), poi riavvia LibrAIo.\n");
+    }
+    process.exit(1);
+  }
+}
+
+export const db = openDatabase();
 
 db.exec(`
   PRAGMA journal_mode = WAL;

@@ -13,10 +13,18 @@ salva in un database consultabile da una dashboard (ricerca, ordinamento, esport
 ## Scaricare e avviare (senza installare niente)
 1. Scarica lo zip per il tuo sistema: `LibrAIo-Windows.zip` o `LibrAIo-Mac.zip`
    (pagina **Releases** della repo, oppure **Actions** → ultima esecuzione → *Artifacts*).
+   Per il Mac c'è anche `LibrAIo-Mac.dmg`: aprilo e trascina la cartella `LibrAIo` in *Applicazioni*
+   (dal `.dmg` l'app non parte, perché è di sola lettura), poi prosegui dal punto 3.
 2. Estrai lo zip **sul Desktop**: si crea la cartella `LibrAIo` con l'eseguibile.
 3. Doppio clic su `LibrAIo.exe` (Windows) o `LibrAIo` (Mac). Si apre il browser su `http://localhost:3000`.
    - Windows, al primo avvio: "Windows ha protetto il PC" → *Ulteriori informazioni* → *Esegui comunque*.
-   - Mac, al primo avvio: *Impostazioni di Sistema* → *Privacy e sicurezza* → *Apri comunque*.
+   - Mac, al primo avvio: macOS lo blocca ("Apple non può verificare…") → *Fine*, poi
+     *Impostazioni di Sistema* → *Privacy e sicurezza* → *Apri comunque* (su macOS 11 e 12:
+     *Preferenze di Sistema* → *Sicurezza e Privacy* → *Generale* → *Apri comunque*). Se chiede l'accesso del Terminale
+     alla Scrivania, *Consenti*.
+
+L'app per Mac è un unico eseguibile **universale**: funziona sui Mac Intel e Apple Silicon (M1, M2…)
+con **macOS 11 Big Sur o successivo**. Contiene Node.js 22 LTS (Node 24 richiederebbe macOS 13.5).
 4. Nell'app premi **⚙ Impostazioni** e inserisci la chiave API Gemini e la chiave Google Books
    (senza quest'ultima Google Books non risponde e mancano riassunti e generi).
 
@@ -27,13 +35,15 @@ Serve [Node.js](https://nodejs.org) LTS (22.18 o successiva).
 - **Mac:** doppio clic su `avvio-mac/Avvia LibrAIo.command`
 - **Windows:** doppio clic su `avvio-windows/Avvia LibrAIo.bat`
 - Per creare l'eseguibile del proprio sistema: `npm run build:app` (risultato in `release/LibrAIo`).
+  Sul Mac lo script scarica da nodejs.org il Node.js 22 per Intel e per Apple Silicon (versione e impronte
+  SHA-256 fisse in `scripts/build-app.mjs`) e li unisce in un eseguibile universale.
 
 Le chiavi si inseriscono in **⚙ Impostazioni**; in alternativa nel file `.env` (vedi `.env.example`).
 
 ## Usarla dal telefono
 1. Collega il computer server e il telefono alla **stessa rete**: il Wi‑Fi di casa, oppure l'hotspot del
    telefono (il computer si collega all'hotspot).
-2. Avvia LibrAIo: nella finestra nera compare l'indirizzo, del tipo `In rete locale: http://172.20.10.3:3000`.
+2. Avvia LibrAIo: nella finestra del server (nera su Windows, il Terminale sul Mac) compare l'indirizzo, del tipo `In rete locale: http://172.20.10.3:3000`.
    Con l'hotspot l'indirizzo può cambiare a ogni collegamento: ricontrollalo lì.
 3. Dal telefono apri quell'indirizzo nel browser e aggiungi l'app alla schermata Home:
    - **iPhone (Safari):** tasto *Condividi* → *Aggiungi alla schermata Home*.
