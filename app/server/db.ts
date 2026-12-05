@@ -24,13 +24,14 @@ function openDatabase() {
     mkdirSync(COVERS_DIR, { recursive: true });
     return new DatabaseSync(path.join(DATA_DIR, "libraio.db"));
   } catch (e) {
-    // Succede soprattutto sul Mac, se l'app sta in Scrivania/Documenti/Download e si è negato l'accesso a quella cartella.
+    if (process.platform !== "darwin") throw e;
+    // Mac: succede se l'app è avviata dal .dmg o se si è negato l'accesso alla cartella (Scrivania, Documenti, Download).
     console.error(`\nImpossibile usare la cartella dei dati: ${DATA_DIR}\n(${(e as Error).message})\n`);
     if (isReadOnly(path.dirname(DATA_DIR))) {
       // Avviata direttamente dall'immagine disco (.dmg) o da un disco protetto.
       console.error("LibrAIo è su un disco di sola lettura (ad esempio l'immagine disco .dmg).");
       console.error("Trascina prima la cartella LibrAIo in Applicazioni (o sulla Scrivania) e avviala da lì.\n");
-    } else if (process.platform === "darwin") {
+    } else {
       console.error("Sul Mac: Impostazioni di Sistema → Privacy e sicurezza → File e cartelle → Terminale:");
       console.error("consenti l'accesso alla cartella in cui si trova LibrAIo (es. Scrivania), poi riavvia LibrAIo.\n");
     }

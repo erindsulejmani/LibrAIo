@@ -36,35 +36,34 @@ jobs:
       - run: npm run check
       - run: npm run build:app
 
-      # Il runner Mac è Apple Silicon: Rosetta serve per provare anche la versione per Mac Intel.
-      - name: Rosetta
-        if: runner.os == 'macOS'
-        run: arch -x86_64 /usr/bin/true 2>/dev/null || softwareupdate --install-rosetta --agree-to-license
-
       - name: Prova di avvio
         shell: bash
         run: |
-          prova() {
-            "$@" > avvio.log 2>&1 &
-            # 60 secondi: il primo avvio sotto Rosetta è lento.
-            for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
-            curl -sf http://localhost:3000/ | grep -q "<title>LibrAIo</title>"
-            cat avvio.log
-            # A rispondere deve essere proprio questo avvio, non uno precedente rimasto acceso.
-            grep -q "LibrAIo avviato" avvio.log
-            # Chiude l'app e cancella i dati di prova, che non devono finire nello zip.
-            if [ "$RUNNER_OS" = Windows ]; then taskkill //IM LibrAIo.exe //F; else pkill -x LibrAIo; fi
-            sleep 2
-            rm -rf release/LibrAIo/data
-          }
-          if [ "$RUNNER_OS" = macOS ]; then
-            # Eseguibile universale: si provano sia Apple Silicon sia Intel.
-            lipo "${{ matrix.exe }}" -verify_arch arm64 x86_64
-            prova arch -arm64 "${{ matrix.exe }}"
-            prova arch -x86_64 "${{ matrix.exe }}"
-          else
-            prova "${{ matrix.exe }}"
-          fi
+          "${{ matrix.exe }}" > avvio.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          curl -sf http://localhost:3000/ | grep -q "<title>LibrAIo</title>"
+          cat avvio.log
+          # Chiude l'app e cancella i dati di prova, che non devono finire nello zip.
+          if [ "$RUNNER_OS" = Windows ]; then taskkill //IM LibrAIo.exe //F; else pkill -x LibrAIo; fi
+          sleep 2
+          rm -rf release/LibrAIo/data
+
+      # Mac: l'eseguibile è universale. La prova sopra usa Apple Silicon (il runner); qui si prova anche Intel con Rosetta.
+      - name: Prova di avvio (Mac Intel)
+        if: runner.os == 'macOS'
+        run: |
+          lipo "${{ matrix.exe }}" -verify_arch arm64 x86_64
+          arch -x86_64 /usr/bin/true 2>/dev/null || softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 "${{ matrix.exe }}" > avvio.log 2>&1 &
+          # 60 secondi: il primo avvio sotto Rosetta è lento.
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          curl -sf http://localhost:3000/ | grep -q "<title>LibrAIo</title>"
+          cat avvio.log
+          # A rispondere deve essere proprio questo avvio, non uno precedente rimasto acceso.
+          grep -q "LibrAIo avviato" avvio.log
+          pkill -x LibrAIo
+          sleep 2
+          rm -rf release/LibrAIo/data
 
       - name: Crea zip (Windows)
         if: runner.os == 'Windows'
@@ -89,6 +88,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            ${{ matrix.zip }}
-            ${{ runner.os == 'macOS' && 'release/LibrAIo-Mac.dmg' || '' }}
+          files: ${{ matrix.zip }}
+
+      - name: Pubblica il .dmg nella pagina Releases
+        if: runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/LibrAIo-Mac.dmg

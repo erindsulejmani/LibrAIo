@@ -1,20 +1,20 @@
-LibrAIo - chiavetta di installazione
-====================================
+LibrAIo - chiavetta di installazione per Mac
+============================================
 
 CONTENUTO
-  Mac/LibrAIo-Mac.dmg   per Mac Intel o Apple Silicon (M1, M2...) con macOS 11 Big Sur o successivo
-  Windows/LibrAIo/      per Windows 10 e 11 (64 bit)
-  ISTRUZIONI.txt        questo file
+  LibrAIo-Mac.dmg   per Mac Intel o Apple Silicon (M1, M2...) con macOS 11 Big Sur o successivo
+  ISTRUZIONI.txt    questo file
+  versione.txt      versione dell'app
 
-IMPORTANTE: non avviare LibrAIo dalla chiavetta.
+IMPORTANTE: non avviare LibrAIo dalla chiavetta né dal .dmg.
 Catalogo e copertine vengono salvati nella cartella "data" accanto all'app: l'app va prima
-copiata sul computer, altrimenti i dati finirebbero sulla chiavetta.
-Non metterla in una cartella sincronizzata (iCloud, OneDrive): il database potrebbe rovinarsi.
-Il computer deve essere collegato a internet per cercare i libri e leggere le foto.
+copiata in Applicazioni. Non metterla in una cartella sincronizzata con iCloud (Scrivania e
+Documenti lo sono spesso): il database potrebbe rovinarsi.
+Il Mac deve essere collegato a internet per cercare i libri e leggere le foto.
 
 
-INSTALLAZIONE SU MAC
-1. Apri Mac/LibrAIo-Mac.dmg con un doppio clic.
+INSTALLAZIONE
+1. Apri LibrAIo-Mac.dmg con un doppio clic.
 2. Nella finestra che si apre trascina la cartella "LibrAIo" su "Applicazioni".
 3. Espelli il disco "LibrAIo" (e la chiavetta).
 4. Apri Finder -> Applicazioni -> LibrAIo e fai doppio clic su "LibrAIo".
@@ -27,31 +27,18 @@ INSTALLAZIONE SU MAC
 Per chiudere LibrAIo: Terminale -> Esci.
 
 
-INSTALLAZIONE SU WINDOWS
-1. Copia la cartella Windows\LibrAIo in C:\ (risultato: C:\LibrAIo).
-2. Apri C:\LibrAIo e fai doppio clic su LibrAIo.exe.
-   Se compare "Windows ha protetto il PC": "Ulteriori informazioni" -> "Esegui comunque".
-   Se Windows Defender Firewall chiede il permesso: consenti sia le reti private sia quelle pubbliche
-   (serve per usarla dal telefono; l'hotspot del telefono di solito è una rete pubblica).
-3. Si apre una finestra nera (è il server: lasciala aperta) e il browser su http://localhost:3000.
-4. Per avviarla comodamente: tasto destro su LibrAIo.exe -> "Mostra altre opzioni" (Windows 11)
-   -> "Invia a" -> "Desktop (crea collegamento)".
-Per chiudere LibrAIo: chiudi la finestra nera.
-
-
-PRIMA CONFIGURAZIONE (Mac e Windows)
+PRIMA CONFIGURAZIONE
 Nell'app premi l'ingranaggio (Impostazioni) e inserisci:
 - la chiave API Gemini (gratis su https://aistudio.google.com -> "Get API key"): serve per leggere le foto;
 - la chiave Google Books (https://console.cloud.google.com -> API "Books API"): senza mancano riassunti e generi;
 - facoltativo: il nome dell'app e la cartella dei backup (consigliata una cartella di Google Drive).
 
 USO DAL TELEFONO
-Computer e telefono sulla stessa rete (Wi-Fi di casa o hotspot del telefono).
-Apri l'indirizzo "In rete locale" scritto nella finestra del server, oppure inquadra il QR
-che compare nell'app sul computer. Poi "Aggiungi alla schermata Home".
+Mac e telefono sulla stessa rete (Wi-Fi di casa o hotspot del telefono).
+Apri l'indirizzo "In rete locale" scritto nella finestra del Terminale, oppure inquadra il QR
+che compare nell'app sul Mac. Poi "Aggiungi alla schermata Home".
 
 DATI E BACKUP
-Mac:     Applicazioni/LibrAIo/data
-Windows: C:\LibrAIo\data
+I dati sono in Applicazioni/LibrAIo/data.
 Ogni giorno database e copertine vengono copiati in data/backup (o nella cartella scelta nelle
 Impostazioni); si tengono gli ultimi 14 giorni. Per spostare LibrAIo sposta l'intera cartella.

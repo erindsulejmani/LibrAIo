@@ -4,16 +4,16 @@ LibrAIo - catalogo della biblioteca
 AVVIO
 - Windows: doppio clic su LibrAIo.exe
   Se compare "Windows ha protetto il PC": "Ulteriori informazioni" -> "Esegui comunque".
-- Mac (Intel o Apple Silicon, macOS 11 Big Sur o successivo): se hai scaricato il .dmg, aprilo e
+- Mac (Intel o Apple Silicon, macOS 11 Big Sur o successivo): se hai il .dmg, aprilo e
   trascina la cartella LibrAIo in Applicazioni (dal .dmg l'app non parte). Poi doppio clic su LibrAIo
   La prima volta macOS lo blocca ("Apple non può verificare..."): premi "Fine", poi
   Impostazioni di Sistema -> Privacy e sicurezza -> in fondo "Apri comunque" -> conferma.
   (macOS 11 e 12: Preferenze di Sistema -> Sicurezza e Privacy -> Generale -> "Apri comunque".)
   Se il Mac chiede se il Terminale può accedere alla Scrivania (o a Documenti/Download): "Consenti".
 
-Si apre una finestra (su Windows nera, sul Mac quella del Terminale): è il server,
-lasciala aperta finché usi l'app. Il browser si apre su http://localhost:3000.
-Per chiudere LibrAIo chiudi quella finestra (sul Mac: Terminale -> Esci, oppure Ctrl+C).
+Si apre una finestra nera (il server: lasciala aperta finché usi l'app)
+e il browser su http://localhost:3000. Per chiudere LibrAIo chiudi la finestra nera.
+Sul Mac la finestra è quella del Terminale: per chiudere LibrAIo, Terminale -> Esci.
 
 PRIMA CONFIGURAZIONE
 Nell'app premi l'ingranaggio (Impostazioni) e inserisci la chiave API Gemini
