@@ -30,6 +30,16 @@ con **macOS 11 Big Sur o successivo**. Contiene Node.js 22 LTS (Node 24 richiede
 
 I dati (catalogo e copertine) stanno nella cartella `data` accanto all'eseguibile.
 
+## Chiavetta per installare dal cliente
+`npm run chiavetta` crea la cartella `Chiavetta LibrAIo` (non versionata) da copiare su una chiavetta USB:
+- `Mac/LibrAIo-Mac.dmg` – Mac Intel e Apple Silicon, macOS 11 o successivo;
+- `Windows/LibrAIo/` – Windows 10 e 11, già estratta;
+- `ISTRUZIONI.txt` – installazione passo passo e prima configurazione (testo in `scripts/ISTRUZIONI-CHIAVETTA.txt`);
+- `versione.txt` – da quale build viene.
+
+L'app viene presa dall'ultima build riuscita di `main` su GitHub Actions: serve [GitHub CLI](https://cli.github.com)
+(`gh`) collegata. Dopo ogni modifica pubblicata su `main`, aspetta la fine della build e rilancia il comando.
+
 ## Avvio dal codice (per sviluppo)
 Serve [Node.js](https://nodejs.org) LTS (22.18 o successiva).
 - **Mac:** doppio clic su `avvio-mac/Avvia LibrAIo.command`
