@@ -9,7 +9,7 @@ export const DATA_DIR = isSea()
   : path.resolve(import.meta.dirname, "../../data");
 export const COVERS_DIR = path.join(DATA_DIR, "copertine");
 
-/** Vero se la cartella è su un disco di sola lettura (macOS su un .dmg risponde ENOENT invece di EROFS a mkdir). */
+/** Vero se la cartella è su un disco di sola lettura (macOS su un'immagine disco risponde ENOENT invece di EROFS a mkdir). */
 function isReadOnly(dir: string) {
   try {
     accessSync(dir, constants.W_OK);
@@ -25,12 +25,16 @@ function openDatabase() {
     return new DatabaseSync(path.join(DATA_DIR, "libraio.db"));
   } catch (e) {
     if (process.platform !== "darwin") throw e;
-    // Mac: succede se l'app è avviata dal .dmg o se si è negato l'accesso alla cartella (Scrivania, Documenti, Download).
+    // Mac: succede se l'app è su un disco di sola lettura, se la cartella non è dell'utente
+    // o se si è negato l'accesso alla cartella (Scrivania, Documenti, Download).
     console.error(`\nImpossibile usare la cartella dei dati: ${DATA_DIR}\n(${(e as Error).message})\n`);
     if (isReadOnly(path.dirname(DATA_DIR))) {
-      // Avviata direttamente dall'immagine disco (.dmg) o da un disco protetto.
-      console.error("LibrAIo è su un disco di sola lettura (ad esempio l'immagine disco .dmg).");
-      console.error("Trascina prima la cartella LibrAIo in Applicazioni (o sulla Scrivania) e avviala da lì.\n");
+      console.error("LibrAIo è su un disco di sola lettura (ad esempio un'immagine disco).");
+      console.error("Installa LibrAIo con il suo programma di installazione (file .pkg) e avvialo da Applicazioni.\n");
+    } else if ((e as NodeJS.ErrnoException).code === "EACCES") {
+      // Permessi del disco (il divieto di accesso del Terminale a Scrivania & co. risponde invece EPERM).
+      console.error("La cartella di LibrAIo non è modificabile da questo utente.");
+      console.error("Riapri il programma di installazione di LibrAIo (file .pkg) e reinstalla: catalogo e copertine restano.\n");
     } else {
       console.error("Sul Mac: Impostazioni di Sistema → Privacy e sicurezza → File e cartelle → Terminale:");
       console.error("consenti l'accesso alla cartella in cui si trova LibrAIo (es. Scrivania), poi riavvia LibrAIo.\n");

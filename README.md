@@ -13,8 +13,8 @@ salva in un database consultabile da una dashboard (ricerca, ordinamento, esport
 ## Scaricare e avviare (senza installare niente)
 1. Scarica lo zip per il tuo sistema: `LibrAIo-Windows.zip` o `LibrAIo-Mac.zip`
    (pagina **Releases** della repo, oppure **Actions** → ultima esecuzione → *Artifacts*).
-   Per il Mac c'è anche `LibrAIo-Mac.dmg`: aprilo e trascina la cartella `LibrAIo` in *Applicazioni*
-   (dal `.dmg` l'app non parte, perché è di sola lettura), poi prosegui dal punto 3.
+   Per il Mac c'è anche il programma di installazione `LibrAIo-Mac.pkg`: doppio clic, *Continua*, *Installa*;
+   LibrAIo va in *Applicazioni/LibrAIo*. Poi prosegui dal punto 3.
 2. Estrai lo zip **sul Desktop**: si crea la cartella `LibrAIo` con l'eseguibile.
 3. Doppio clic su `LibrAIo.exe` (Windows) o `LibrAIo` (Mac). Si apre il browser su `http://localhost:3000`.
    - Windows, al primo avvio: "Windows ha protetto il PC" → *Ulteriori informazioni* → *Esegui comunque*.
@@ -32,7 +32,8 @@ I dati (catalogo e copertine) stanno nella cartella `data` accanto all'eseguibil
 
 ## Chiavetta per installare su un Mac del cliente
 `npm run chiavetta` crea la cartella `Chiavetta LibrAIo` (non versionata) da copiare su una chiavetta USB:
-- `LibrAIo-Mac.dmg` – Mac Intel e Apple Silicon, macOS 11 o successivo;
+- `Installa LibrAIo.pkg` – programma di installazione per Mac Intel e Apple Silicon, macOS 11 o successivo
+  (installa in *Applicazioni/LibrAIo*; reinstallando sopra si aggiorna e i dati restano);
 - `ISTRUZIONI.txt` – installazione passo passo e prima configurazione (testo in `scripts/ISTRUZIONI-CHIAVETTA.txt`);
 - `versione.txt` – da quale build viene.
 
@@ -45,7 +46,8 @@ Serve [Node.js](https://nodejs.org) LTS (22.18 o successiva).
 - **Windows:** doppio clic su `avvio-windows/Avvia LibrAIo.bat`
 - Per creare l'eseguibile del proprio sistema: `npm run build:app` (risultato in `release/LibrAIo`).
   Sul Mac lo script scarica da nodejs.org il Node.js 22 per Intel e per Apple Silicon (versione e impronte
-  SHA-256 fisse in `scripts/build-mac.mjs`) e li unisce in un eseguibile universale.
+  SHA-256 fisse in `scripts/build-mac.mjs`) e li unisce in un eseguibile universale; crea anche
+  `release/LibrAIo-Mac.pkg` (testi e script del programma di installazione in `scripts/mac-installer`).
 
 Le chiavi si inseriscono in **⚙ Impostazioni**; in alternativa nel file `.env` (vedi `.env.example`).
 
