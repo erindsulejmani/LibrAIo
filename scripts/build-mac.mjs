@@ -1,9 +1,9 @@
 // Parte Mac di npm run build:app (la chiama build-app.mjs dopo aver preparato build/server.cjs e build/sea-config.json).
 // Crea un eseguibile "universale", che funziona sia sui Mac Intel sia su quelli Apple Silicon (M1, M2…),
-// e l'immagine disco release/LibrAIo-Mac.dmg.
+// e il programma di installazione release/LibrAIo-Mac.pkg.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: "inherit" });
@@ -68,12 +68,41 @@ run("codesign", ["--sign", "-", "--force", exe]);
 copyFileSync("scripts/LEGGIMI.txt", path.join(outDir, "LEGGIMI.txt"));
 console.log(`\nApp creata: ${exe}`);
 
-// Immagine disco (.dmg) con la cartella LibrAIo e il collegamento ad Applicazioni, per installarla trascinando la cartella.
-// Dal .dmg l'app non parte: è di sola lettura e i dati vanno accanto all'eseguibile.
-const stage = path.join("build", "dmg");
-mkdirSync(stage);
-run("ditto", [outDir, path.join(stage, "LibrAIo")]);
-symlinkSync("/Applications", path.join(stage, "Applicazioni"));
-const dmg = path.join("release", "LibrAIo-Mac.dmg");
-run("hdiutil", ["create", "-volname", "LibrAIo", "-srcfolder", stage, "-format", "UDZO", "-ov", dmg]);
-console.log(`Immagine disco creata: ${dmg}`);
+// Programma di installazione (release/LibrAIo-Mac.pkg): doppio clic, "Continua", "Installa", e LibrAIo è in
+// Applicazioni/LibrAIo. Lo script postinstall (scripts/mac-installer) rende la cartella dell'utente, così l'app può
+// creare "data". Aggiornando, "data" non viene toccata: il pacchetto contiene solo l'eseguibile e LEGGIMI.txt.
+const version = JSON.parse(readFileSync("package.json", "utf8")).version;
+const pkgRoot = path.join("build", "pkg-root");
+const pkgScripts = path.join("build", "pkg-scripts");
+const pkgDir = path.join("build", "pkg");
+mkdirSync(pkgScripts, { recursive: true });
+mkdirSync(pkgDir);
+run("ditto", [outDir, pkgRoot]);
+rmSync(path.join(pkgRoot, "data"), { recursive: true, force: true });
+copyFileSync(path.join("scripts", "mac-installer", "postinstall"), path.join(pkgScripts, "postinstall"));
+chmodSync(path.join(pkgScripts, "postinstall"), 0o755);
+run("pkgbuild", [
+  "--root", pkgRoot, "--install-location", "/Applications/LibrAIo", "--scripts", pkgScripts,
+  "--identifier", "it.libraio.app", "--version", version, "--ownership", "recommended",
+  path.join(pkgDir, "LibrAIo.pkg"),
+]);
+// hostArchitectures con arm64: senza, sui Mac Apple Silicon l'installazione chiederebbe di installare Rosetta.
+writeFileSync(path.join("build", "distribution.xml"), `<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>LibrAIo</title>
+  <welcome file="benvenuto.txt"/>
+  <conclusion file="fine.txt"/>
+  <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+  <domains enable_localSystem="true"/>
+  <volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
+  <choices-outline><line choice="it.libraio.app"/></choices-outline>
+  <choice id="it.libraio.app" visible="false"><pkg-ref id="it.libraio.app"/></choice>
+  <pkg-ref id="it.libraio.app" version="${version}" onConclusion="none">LibrAIo.pkg</pkg-ref>
+</installer-gui-script>
+`);
+const pkg = path.join("release", "LibrAIo-Mac.pkg");
+run("productbuild", [
+  "--distribution", path.join("build", "distribution.xml"), "--package-path", pkgDir,
+  "--resources", path.join("scripts", "mac-installer"), pkg,
+]);
+console.log(`Programma di installazione creato: ${pkg}`);

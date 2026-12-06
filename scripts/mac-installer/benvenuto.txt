@@ -1,0 +1,6 @@
+Questo programma installa LibrAIo, il catalogo della tua biblioteca, nella cartella Applicazioni.
+
+Funziona sui Mac Intel e Apple Silicon (M1, M2...) con macOS 11 Big Sur o successivo.
+Se LibrAIo è già installato viene aggiornato: catalogo e copertine restano al loro posto.
+
+Premi "Continua" e poi "Installa". Il Mac chiederà la password del tuo account.

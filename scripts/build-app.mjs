@@ -1,6 +1,6 @@
 // Crea l'app scaricabile per il sistema su cui viene eseguito (Windows, Mac o Linux):
 // una cartella release/LibrAIo con l'eseguibile, che contiene Node.js, server e interfaccia.
-// Sul Mac la creazione dell'eseguibile è in scripts/build-mac.mjs (eseguibile universale e .dmg).
+// Sul Mac la creazione dell'eseguibile è in scripts/build-mac.mjs (eseguibile universale e programma di installazione .pkg).
 // Uso: npm run build:app
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -44,7 +44,7 @@ writeFileSync("build/sea-config.json", JSON.stringify({
   disableExperimentalSEAWarning: true,
   assets,
 }, null, 2));
-// Mac: eseguibile universale (Intel + Apple Silicon) e immagine disco, in scripts/build-mac.mjs.
+// Mac: eseguibile universale (Intel + Apple Silicon) e programma di installazione, in scripts/build-mac.mjs.
 if (mac) {
   await import("./build-mac.mjs");
   process.exit(0);

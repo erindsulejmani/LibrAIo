@@ -2,29 +2,32 @@ LibrAIo - chiavetta di installazione per Mac
 ============================================
 
 CONTENUTO
-  LibrAIo-Mac.dmg   per Mac Intel o Apple Silicon (M1, M2...) con macOS 11 Big Sur o successivo
-  ISTRUZIONI.txt    questo file
-  versione.txt      versione dell'app
+  Installa LibrAIo.pkg   programma di installazione, per Mac Intel o Apple Silicon (M1, M2...)
+                         con macOS 11 Big Sur o successivo
+  ISTRUZIONI.txt         questo file
+  versione.txt           versione dell'app
 
-IMPORTANTE: non avviare LibrAIo dalla chiavetta né dal .dmg.
-Catalogo e copertine vengono salvati nella cartella "data" accanto all'app: l'app va prima
-copiata in Applicazioni. Non metterla in una cartella sincronizzata con iCloud (Scrivania e
-Documenti lo sono spesso): il database potrebbe rovinarsi.
 Il Mac deve essere collegato a internet per cercare i libri e leggere le foto.
 
 
 INSTALLAZIONE
-1. Apri LibrAIo-Mac.dmg con un doppio clic.
-2. Nella finestra che si apre trascina la cartella "LibrAIo" su "Applicazioni".
-3. Espelli il disco "LibrAIo" (e la chiavetta).
-4. Apri Finder -> Applicazioni -> LibrAIo e fai doppio clic su "LibrAIo".
-   Se macOS lo blocca ("Apple non può verificare..."): premi "Fine", poi
-   Impostazioni di Sistema -> Privacy e sicurezza -> in fondo "Apri comunque" -> conferma.
+1. Doppio clic su "Installa LibrAIo.pkg": si apre il programma di installazione.
+   Se macOS lo blocca ("Apple non può verificare..." o "sviluppatore non identificato"): premi "Fine"/"OK",
+   poi Impostazioni di Sistema -> Privacy e sicurezza -> in fondo "Apri comunque" -> conferma.
    (macOS 11 e 12: Preferenze di Sistema -> Sicurezza e Privacy -> Generale -> "Apri comunque".)
+2. "Continua", poi "Installa" e la password del Mac. Alla fine "Chiudi" (se chiede di spostare
+   il programma di installazione nel Cestino, scegli "Mantieni": è sulla chiavetta).
+3. Espelli la chiavetta.
+4. Apri Finder -> Applicazioni -> LibrAIo e fai doppio clic su "LibrAIo".
+   (Se macOS lo blocca, stessa procedura del punto 1: "Apri comunque".)
 5. Si apre una finestra del Terminale (è il server: lasciala aperta) e il browser su http://localhost:3000.
    Se il Mac chiede di accettare connessioni in entrata: "Consenti" (serve per usarla dal telefono).
 6. Per avviarla comodamente: trascina il file "LibrAIo" (dentro Applicazioni/LibrAIo) nel Dock.
 Per chiudere LibrAIo: Terminale -> Esci.
+
+AGGIORNARE
+Riapri il programma di installazione della nuova versione e installa: catalogo e copertine restano.
+Prima chiudi LibrAIo (Terminale -> Esci).
 
 
 PRIMA CONFIGURAZIONE
@@ -41,4 +44,4 @@ che compare nell'app sul Mac. Poi "Aggiungi alla schermata Home".
 DATI E BACKUP
 I dati sono in Applicazioni/LibrAIo/data.
 Ogni giorno database e copertine vengono copiati in data/backup (o nella cartella scelta nelle
-Impostazioni); si tengono gli ultimi 14 giorni. Per spostare LibrAIo sposta l'intera cartella.
+Impostazioni); si tengono gli ultimi 14 giorni.

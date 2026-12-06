@@ -6,4 +6,5 @@ data/
 build/
 release/
 *.dmg
+*.pkg
 Chiavetta LibrAIo/

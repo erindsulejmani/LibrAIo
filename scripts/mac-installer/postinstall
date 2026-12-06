@@ -1,0 +1,16 @@
+#!/bin/sh
+# Dopo l'installazione: la cartella di LibrAIo deve appartenere a chi usa il Mac, perché l'app
+# salva catalogo e copertine nella cartella "data" accanto all'eseguibile (l'installazione la crea come amministratore).
+# $2 è la cartella di installazione (/Applications/LibrAIo).
+dir="${2:-/Applications/LibrAIo}"
+mkdir -p "$dir/data"
+user=$(stat -f%Su /dev/console)
+case "$user" in "" | root | loginwindow | _mbsetupuser) user="$SUDO_USER" ;; esac
+if [ -n "$user" ] && [ "$user" != root ] && id "$user" >/dev/null 2>&1; then
+  chown -R "$user":staff "$dir"
+else
+  # Utente non riconoscibile: la cartella resta scrivibile da tutti gli amministratori del Mac.
+  chgrp -R admin "$dir"
+  chmod -R g+w "$dir"
+fi
+exit 0
