@@ -38,23 +38,66 @@ const SCHEMA = {
   required: ["tipo", "title", "volume", "authors", "publisher", "year", "isbn", "language", "cover_box"],
 };
 
+/** Errori temporanei di Gemini (server sovraccarico, "high demand", troppe richieste): conviene riprovare. */
+const TEMPORANEI = new Set([429, 500, 502, 503, 504]);
+/** Modello più leggero, usato se quello scelto resta sovraccarico. */
+const MODELLO_RISERVA = "gemini-flash-lite-latest";
+
+function geminiError(status: number, json: any) {
+  const msg = json?.error?.message ?? "risposta non valida";
+  if (status === 429) {
+    return new Error(`Gemini: troppe richieste (errore 429). Riprova tra un minuto. (${msg})`);
+  }
+  if (TEMPORANEI.has(status)) {
+    return new Error(
+      `Gemini è sovraccarico in questo momento (errore ${status}, non dipende da LibrAIo). ` +
+        "Riprova tra qualche minuto, oppure aggiungi il libro con il codice ISBN.",
+    );
+  }
+  return new Error(`Errore Gemini (${status}): ${msg}`);
+}
+
 export async function readBookPhoto(image: Buffer, mimeType: string): Promise<PhotoReading> {
   const key = setting("GEMINI_API_KEY");
   if (!key) throw new Error("Chiave API Gemini mancante: inseriscila in Impostazioni.");
   const model = setting("GEMINI_MODEL") || "gemini-flash-latest";
-
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({
-      contents: [{ parts: [{ inlineData: { mimeType, data: image.toString("base64") } }, { text: PROMPT }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0 },
-    }),
+  const body = JSON.stringify({
+    contents: [{ parts: [{ inlineData: { mimeType, data: image.toString("base64") } }, { text: PROMPT }] }],
+    generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0 },
   });
-  const json: any = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`Errore Gemini (${res.status}): ${json?.error?.message ?? "risposta non valida"}`);
 
+  // Se Gemini è sovraccarico: si riprova dopo 2 secondi, poi con il modello di riserva.
+  const tentativi: [string, number][] = [[model, 0], [model, 2_000]];
+  if (model !== MODELLO_RISERVA) tentativi.push([MODELLO_RISERVA, 1_000]);
+  let errore: Error | undefined;
+  for (const [m, attesa] of tentativi) {
+    if (errore) await new Promise((r) => setTimeout(r, attesa));
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        signal: AbortSignal.timeout(60_000),
+        body,
+      });
+    } catch (e) {
+      // Dopo un minuto senza risposta non si insiste; un problema di rete momentaneo invece si riprova.
+      if ((e as Error).name === "TimeoutError") throw new Error("Gemini non ha risposto entro un minuto: riprova.");
+      errore ??= new Error(`Gemini non raggiungibile: ${(e as Error).message}`);
+      continue;
+    }
+    const json: any = await res.json().catch(() => null);
+    if (res.ok) return parseReading(json);
+    // Il modello di riserva potrebbe non esistere più: in quel caso vale l'errore del modello scelto.
+    if (errore && m === MODELLO_RISERVA && res.status === 404) break;
+    if (!TEMPORANEI.has(res.status)) throw geminiError(res.status, json);
+    errore = geminiError(res.status, json);
+    console.warn(`Gemini (${m}): errore ${res.status}.`);
+  }
+  throw errore!;
+}
+
+function parseReading(json: any): PhotoReading {
   const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (typeof text !== "string") throw new Error("Gemini non ha restituito una risposta leggibile.");
   const r = JSON.parse(text) as PhotoReading;
