@@ -5,7 +5,8 @@ AVVIO
 - Windows: doppio clic su LibrAIo.exe
   Se compare "Windows ha protetto il PC": "Ulteriori informazioni" -> "Esegui comunque".
 - Mac (Intel o Apple Silicon, macOS 11 Big Sur o successivo): se hai il programma di installazione
-  (file .pkg), aprilo con un doppio clic e installa; LibrAIo va in Applicazioni/LibrAIo. Poi doppio clic su LibrAIo
+  (file .pkg), aprilo con un doppio clic e installa: l'app LibrAIo va in Applicazioni (dati in
+  ~/Library/Application Support/LibrAIo). Altrimenti, da questa cartella, doppio clic su LibrAIo
   La prima volta macOS lo blocca ("Apple non può verificare..."): premi "Fine", poi
   Impostazioni di Sistema -> Privacy e sicurezza -> in fondo "Apri comunque" -> conferma.
   (macOS 11 e 12: Preferenze di Sistema -> Sicurezza e Privacy -> Generale -> "Apri comunque".)

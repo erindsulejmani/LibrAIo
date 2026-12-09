@@ -65,26 +65,40 @@ jobs:
           sleep 2
           rm -rf release/LibrAIo/data
 
-      # Mac: prova del programma di installazione (.pkg), come lo usa il cliente: installa in Applicazioni,
-      # avvia LibrAIo come utente normale, poi reinstalla sopra e controlla che i dati restino.
+      # Mac: prova del programma di installazione (.pkg), come lo usa il cliente. Prima si installa la versione 0.1.0
+      # (cartella /Applications/LibrAIo) con un libro nel catalogo, poi questa: il catalogo deve passare in
+      # ~/Library/Application Support/LibrAIo e la vecchia cartella sparire. Infine si reinstalla sopra.
       - name: Prova di installazione (Mac)
         if: runner.os == 'macOS'
         run: |
+          dati="$HOME/Library/Application Support/LibrAIo"
+          curl -sfL -o vecchia.pkg https://github.com/erindsulejmani/LibrAIo/releases/download/v0.1.0/LibrAIo-Mac.pkg
+          sudo installer -pkg vecchia.pkg -target /
+          /Applications/LibrAIo/LibrAIo > vecchia.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          pkill -x LibrAIo
+          sleep 2
+          sqlite3 /Applications/LibrAIo/data/libraio.db "INSERT INTO books (title) VALUES ('Prova di migrazione')"
+
           sudo installer -pkg release/LibrAIo-Mac.pkg -target /
-          app=/Applications/LibrAIo
-          ls -la "$app"
-          [ "$(stat -f%Su "$app/data")" = "$(id -un)" ]
-          "$app/LibrAIo" > installato.log 2>&1 &
+          app=/Applications/LibrAIo.app
+          codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/avvia" -verify_arch arm64 x86_64
+          [ ! -e /Applications/LibrAIo ]
+          [ "$(sqlite3 "$dati/libraio.db" "SELECT title FROM books")" = "Prova di migrazione" ]
+          [ "$(stat -f%Su "$dati/libraio.db")" = "$(id -un)" ]
+
+          "$app/Contents/MacOS/LibrAIo" > installato.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
           curl -sf http://localhost:3000/ | grep -q "<title>LibrAIo</title>"
           cat installato.log
           grep -q "LibrAIo avviato" installato.log
+          curl -sf http://localhost:3000/api/books | grep -q "Prova di migrazione"
           pkill -x LibrAIo
           sleep 2
-          [ -f "$app/data/libraio.db" ]
+
           sudo installer -pkg release/LibrAIo-Mac.pkg -target /
-          [ -f "$app/data/libraio.db" ]
-          [ "$(stat -f%Su "$app/data/libraio.db")" = "$(id -un)" ]
+          [ "$(sqlite3 "$dati/libraio.db" "SELECT count(*) FROM books")" = 1 ]
 
       - name: Crea zip (Windows)
         if: runner.os == 'Windows'

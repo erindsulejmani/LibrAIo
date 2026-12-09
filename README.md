@@ -14,7 +14,7 @@ salva in un database consultabile da una dashboard (ricerca, ordinamento, esport
 1. Scarica lo zip per il tuo sistema: `LibrAIo-Windows.zip` o `LibrAIo-Mac.zip`
    (pagina **Releases** della repo, oppure **Actions** → ultima esecuzione → *Artifacts*).
    Per il Mac c'è anche il programma di installazione `LibrAIo-Mac.pkg`: doppio clic, *Continua*, *Installa*;
-   LibrAIo va in *Applicazioni/LibrAIo*. Poi prosegui dal punto 3.
+   l'app LibrAIo (con la sua icona) va in *Applicazioni* e si avvia da lì o da Launchpad (note per il Mac al punto 3).
 2. Estrai lo zip **sul Desktop**: si crea la cartella `LibrAIo` con l'eseguibile.
 3. Doppio clic su `LibrAIo.exe` (Windows) o `LibrAIo` (Mac). Si apre il browser su `http://localhost:3000`.
    - Windows, al primo avvio: "Windows ha protetto il PC" → *Ulteriori informazioni* → *Esegui comunque*.
@@ -28,12 +28,13 @@ con **macOS 11 Big Sur o successivo**. Contiene Node.js 22 LTS (Node 24 richiede
 4. Nell'app premi **⚙ Impostazioni** e inserisci la chiave API Gemini e la chiave Google Books
    (senza quest'ultima Google Books non risponde e mancano riassunti e generi).
 
-I dati (catalogo e copertine) stanno nella cartella `data` accanto all'eseguibile.
+I dati (catalogo e copertine) stanno nella cartella `data` accanto all'eseguibile; con l'app per Mac installata
+dal `.pkg` stanno invece in `~/Library/Application Support/LibrAIo`.
 
 ## Chiavetta per installare su un Mac del cliente
 `npm run chiavetta` crea la cartella `Chiavetta LibrAIo` (non versionata) da copiare su una chiavetta USB:
 - `Installa LibrAIo.pkg` – programma di installazione per Mac Intel e Apple Silicon, macOS 11 o successivo
-  (installa in *Applicazioni/LibrAIo*; reinstallando sopra si aggiorna e i dati restano);
+  (installa `LibrAIo.app` in *Applicazioni*; reinstallando sopra si aggiorna e i dati restano);
 - `ISTRUZIONI.txt` – installazione passo passo e prima configurazione (testo in `scripts/ISTRUZIONI-CHIAVETTA.txt`);
 - `versione.txt` – da quale build viene.
 
@@ -47,7 +48,8 @@ Serve [Node.js](https://nodejs.org) LTS (22.18 o successiva).
 - Per creare l'eseguibile del proprio sistema: `npm run build:app` (risultato in `release/LibrAIo`).
   Sul Mac lo script scarica da nodejs.org il Node.js 22 per Intel e per Apple Silicon (versione e impronte
   SHA-256 fisse in `scripts/build-mac.mjs`) e li unisce in un eseguibile universale; crea anche
-  `release/LibrAIo-Mac.pkg` (testi e script del programma di installazione in `scripts/mac-installer`).
+  `release/LibrAIo-Mac.pkg` con `LibrAIo.app` (avvio, testi e script del programma di installazione in
+  `scripts/mac-installer`).
 
 Le chiavi si inseriscono in **⚙ Impostazioni**; in alternativa nel file `.env` (vedi `.env.example`).
 
@@ -77,7 +79,8 @@ Tailscale (rete privata con HTTPS, piano gratuito Personal), dopo aver attivato 
 - Ogni giorno (e a ogni avvio) database e copertine vengono copiati in `data/backup`, o nella cartella
   indicata in ⚙ Impostazioni (consigliata una cartella di Google Drive). Si tengono gli ultimi 14 giorni.
 - Per ripristinare: chiudi LibrAIo, copia il file `libraio-AAAA-MM-GG.db` desiderato in `data/libraio.db`
-  e la cartella `copertine` in `data/copertine`.
+  e la cartella `copertine` in `data/copertine` (app per Mac installata dal `.pkg`: al posto di `data`
+  la cartella `~/Library/Application Support/LibrAIo`).
 
 ## Struttura
 ```

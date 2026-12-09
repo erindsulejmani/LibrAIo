@@ -1,8 +1,8 @@
-LibrAIo è installato.
+LibrAIo è installato in Applicazioni.
 
-Per avviarlo: Finder -> Applicazioni -> cartella LibrAIo -> doppio clic su "LibrAIo".
+Per avviarlo: Launchpad o Finder -> Applicazioni -> doppio clic sull'icona "LibrAIo".
 Si apre una finestra del Terminale (lasciala aperta finché usi l'app) e il browser con LibrAIo.
 Se il Mac chiede di accettare connessioni in entrata: "Consenti" (serve per usarla dal telefono).
 
-Consiglio: trascina il file "LibrAIo" (in Applicazioni/LibrAIo) nel Dock per avviarlo con un clic.
+Consiglio: trascina l'icona di LibrAIo da Applicazioni nel Dock per avviarlo con un clic.
 Per chiudere LibrAIo: Terminale -> Esci.

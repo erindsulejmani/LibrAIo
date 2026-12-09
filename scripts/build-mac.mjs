@@ -3,7 +3,8 @@
 // e il programma di installazione release/LibrAIo-Mac.pkg.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: "inherit" });
@@ -68,21 +69,75 @@ run("codesign", ["--sign", "-", "--force", exe]);
 copyFileSync("scripts/LEGGIMI.txt", path.join(outDir, "LEGGIMI.txt"));
 console.log(`\nApp creata: ${exe}`);
 
-// Programma di installazione (release/LibrAIo-Mac.pkg): doppio clic, "Continua", "Installa", e LibrAIo è in
-// Applicazioni/LibrAIo. Lo script postinstall (scripts/mac-installer) rende la cartella dell'utente, così l'app può
-// creare "data". Aggiornando, "data" non viene toccata: il pacchetto contiene solo l'eseguibile e LEGGIMI.txt.
+// App per Applicazioni (LibrAIo.app), con icona: il server è Contents/MacOS/LibrAIo, e "avvia" (scripts/mac-installer/avvia.c)
+// lo apre in una finestra del Terminale. Nell'app i dati non stanno accanto all'eseguibile ma in
+// ~/Library/Application Support/LibrAIo (vedi app/server/db.ts), così aggiornare l'app non li tocca.
 const version = JSON.parse(readFileSync("package.json", "utf8")).version;
-const pkgRoot = path.join("build", "pkg-root");
+// Preparata in una cartella temporanea: se il progetto è su Scrivania/Documenti sincronizzati con iCloud,
+// macOS aggiunge alla cartella attributi (FinderInfo) con cui la firma dell'app non riesce.
+const pkgRoot = mkdtempSync(path.join(tmpdir(), "libraio-app-"));
+const appDir = path.join(pkgRoot, "LibrAIo.app");
+const contents = path.join(appDir, "Contents");
+mkdirSync(path.join(contents, "MacOS"), { recursive: true });
+mkdirSync(path.join(contents, "Resources"));
+copyFileSync(exe, path.join(contents, "MacOS", "LibrAIo"));
+chmodSync(path.join(contents, "MacOS", "LibrAIo"), 0o755);
+run("clang", [
+  "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0", "-O2",
+  "-o", path.join(contents, "MacOS", "avvia"), path.join("scripts", "mac-installer", "avvia.c"),
+]);
+
+// Icona: dall'icona dell'app web (app/web/public/icon-512.png).
+const iconset = path.join("build", "LibrAIo.iconset");
+mkdirSync(iconset);
+for (const size of [16, 32, 128, 256, 512]) {
+  run("sips", ["-z", String(size), String(size), "app/web/public/icon-512.png", "--out", path.join(iconset, `icon_${size}x${size}.png`)]);
+  if (size < 512) {
+    run("sips", ["-z", String(size * 2), String(size * 2), "app/web/public/icon-512.png", "--out", path.join(iconset, `icon_${size}x${size}@2x.png`)]);
+  }
+}
+run("iconutil", ["-c", "icns", iconset, "-o", path.join(contents, "Resources", "LibrAIo.icns")]);
+
+writeFileSync(path.join(contents, "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>LibrAIo</string>
+  <key>CFBundleDisplayName</key><string>LibrAIo</string>
+  <key>CFBundleIdentifier</key><string>it.libraio.app</string>
+  <key>CFBundleExecutable</key><string>avvia</string>
+  <key>CFBundleIconFile</key><string>LibrAIo</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>${version}</string>
+  <key>CFBundleVersion</key><string>${version}</string>
+  <key>CFBundleDevelopmentRegion</key><string>it</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+`);
+// Firma "ad hoc" dell'app intera (il server dentro è già firmato).
+run("codesign", ["--sign", "-", "--force", appDir]);
+run("codesign", ["--verify", "--deep", "--strict", appDir]);
+
+// Programma di installazione (release/LibrAIo-Mac.pkg): doppio clic, "Continua", "Installa", e LibrAIo.app è in Applicazioni.
+// Lo script postinstall sposta i dati della versione 0.1.0 (cartella /Applications/LibrAIo) nella nuova posizione.
 const pkgScripts = path.join("build", "pkg-scripts");
+const pkgRes = path.join("build", "pkg-res");
 const pkgDir = path.join("build", "pkg");
-mkdirSync(pkgScripts, { recursive: true });
-mkdirSync(pkgDir);
-run("ditto", [outDir, pkgRoot]);
-rmSync(path.join(pkgRoot, "data"), { recursive: true, force: true });
+for (const dir of [pkgScripts, pkgRes, pkgDir]) mkdirSync(dir);
 copyFileSync(path.join("scripts", "mac-installer", "postinstall"), path.join(pkgScripts, "postinstall"));
 chmodSync(path.join(pkgScripts, "postinstall"), 0o755);
+for (const file of ["benvenuto.txt", "fine.txt"]) copyFileSync(path.join("scripts", "mac-installer", file), path.join(pkgRes, file));
+// L'app va sempre in /Applications: senza questo, se sul Mac c'è un'altra copia di LibrAIo.app
+// l'installazione aggiornerebbe quella, ovunque si trovi.
+const components = path.join("build", "components.plist");
+run("pkgbuild", ["--analyze", "--root", pkgRoot, components]);
+run("plutil", ["-replace", "0.BundleIsRelocatable", "-bool", "NO", components]);
 run("pkgbuild", [
-  "--root", pkgRoot, "--install-location", "/Applications/LibrAIo", "--scripts", pkgScripts,
+  "--root", pkgRoot, "--component-plist", components, "--install-location", "/Applications", "--scripts", pkgScripts,
   "--identifier", "it.libraio.app", "--version", version, "--ownership", "recommended",
   path.join(pkgDir, "LibrAIo.pkg"),
 ]);
@@ -101,8 +156,6 @@ writeFileSync(path.join("build", "distribution.xml"), `<?xml version="1.0" encod
 </installer-gui-script>
 `);
 const pkg = path.join("release", "LibrAIo-Mac.pkg");
-run("productbuild", [
-  "--distribution", path.join("build", "distribution.xml"), "--package-path", pkgDir,
-  "--resources", path.join("scripts", "mac-installer"), pkg,
-]);
+run("productbuild", ["--distribution", path.join("build", "distribution.xml"), "--package-path", pkgDir, "--resources", pkgRes, pkg]);
+rmSync(pkgRoot, { recursive: true, force: true });
 console.log(`Programma di installazione creato: ${pkg}`);

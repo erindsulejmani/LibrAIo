@@ -1,11 +1,17 @@
 import { DatabaseSync } from "node:sqlite";
 import { accessSync, constants, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { isSea } from "node:sea";
 
 // Nell'app scaricabile i dati stanno nella cartella "data" accanto all'eseguibile.
+// Sul Mac, nell'app installata in Applicazioni (LibrAIo.app), stanno invece in ~/Library/Application Support/LibrAIo,
+// fuori dall'app: aggiornandola non si toccano.
+const IN_MAC_APP = process.platform === "darwin" && /\.app\/Contents\/MacOS\/[^/]+$/.test(process.execPath);
 export const DATA_DIR = isSea()
-  ? path.join(path.dirname(process.execPath), "data")
+  ? IN_MAC_APP
+    ? path.join(homedir(), "Library", "Application Support", "LibrAIo")
+    : path.join(path.dirname(process.execPath), "data")
   : path.resolve(import.meta.dirname, "../../data");
 export const COVERS_DIR = path.join(DATA_DIR, "copertine");
 
