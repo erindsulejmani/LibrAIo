@@ -18,11 +18,12 @@ INSTALLAZIONE
 2. "Continua", poi "Installa" e la password del Mac. Alla fine "Chiudi" (se chiede di spostare
    il programma di installazione nel Cestino, scegli "Mantieni": è sulla chiavetta).
 3. Espelli la chiavetta.
-4. Apri Finder -> Applicazioni -> LibrAIo e fai doppio clic su "LibrAIo".
+4. Apri LibrAIo: icona "LibrAIo" in Launchpad o in Finder -> Applicazioni.
    (Se macOS lo blocca, stessa procedura del punto 1: "Apri comunque".)
 5. Si apre una finestra del Terminale (è il server: lasciala aperta) e il browser su http://localhost:3000.
    Se il Mac chiede di accettare connessioni in entrata: "Consenti" (serve per usarla dal telefono).
-6. Per avviarla comodamente: trascina il file "LibrAIo" (dentro Applicazioni/LibrAIo) nel Dock.
+6. Per avviarla comodamente: trascina l'icona di LibrAIo da Applicazioni nel Dock.
+   Se LibrAIo è già acceso, un nuovo clic sull'icona apre solo il browser.
 Per chiudere LibrAIo: Terminale -> Esci.
 
 AGGIORNARE
@@ -42,6 +43,8 @@ Apri l'indirizzo "In rete locale" scritto nella finestra del Terminale, oppure i
 che compare nell'app sul Mac. Poi "Aggiungi alla schermata Home".
 
 DATI E BACKUP
-I dati sono in Applicazioni/LibrAIo/data.
+I dati sono nella cartella dell'utente, fuori dall'app: in Finder menu Vai -> Vai alla cartella... e scrivi
+  ~/Library/Application Support/LibrAIo
+(aggiornando o reinstallando LibrAIo restano lì).
 Ogni giorno database e copertine vengono copiati in data/backup (o nella cartella scelta nelle
 Impostazioni); si tengono gli ultimi 14 giorni.

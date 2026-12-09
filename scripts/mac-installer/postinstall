@@ -1,16 +1,32 @@
 #!/bin/sh
-# Dopo l'installazione: la cartella di LibrAIo deve appartenere a chi usa il Mac, perché l'app
-# salva catalogo e copertine nella cartella "data" accanto all'eseguibile (l'installazione la crea come amministratore).
-# $2 è la cartella di installazione (/Applications/LibrAIo).
-dir="${2:-/Applications/LibrAIo}"
-mkdir -p "$dir/data"
+# Dopo l'installazione di /Applications/LibrAIo.app.
+# La versione 0.1.0 si installava nella cartella /Applications/LibrAIo, con i dati in /Applications/LibrAIo/data.
+# Ora i dati stanno in ~/Library/Application Support/LibrAIo: se c'è un catalogo vecchio lo si sposta lì
+# (solo se nella nuova cartella non ce n'è già uno), poi si toglie la vecchia installazione.
+old=/Applications/LibrAIo
+[ -d "$old" ] || exit 0
+
 user=$(stat -f%Su /dev/console)
 case "$user" in "" | root | loginwindow | _mbsetupuser) user="$SUDO_USER" ;; esac
-if [ -n "$user" ] && [ "$user" != root ] && id "$user" >/dev/null 2>&1; then
-  chown -R "$user":staff "$dir"
-else
-  # Utente non riconoscibile: la cartella resta scrivibile da tutti gli amministratori del Mac.
-  chgrp -R admin "$dir"
-  chmod -R g+w "$dir"
+[ -n "$user" ] && [ "$user" != root ] && id "$user" >/dev/null 2>&1 || exit 0
+home=$(dscl . -read "/Users/$user" NFSHomeDirectory 2>/dev/null | awk '{print $2}')
+[ -n "$home" ] && [ -d "$home" ] || exit 0
+support="$home/Library/Application Support"
+dest="$support/LibrAIo"
+
+if [ -f "$old/data/libraio.db" ] && [ ! -f "$dest/libraio.db" ]; then
+  rmdir "$dest" 2>/dev/null
+  if [ ! -e "$dest" ]; then
+    if [ ! -d "$support" ]; then
+      mkdir -p "$support"
+      chown "$user":staff "$support"
+    fi
+    mv "$old/data" "$dest" && chown -R "$user":staff "$dest"
+  fi
 fi
+
+# Solo i file della vecchia versione; se resta un catalogo non spostato, la cartella rimane.
+rm -f "$old/LibrAIo" "$old/LEGGIMI.txt" "$old/.DS_Store"
+rmdir "$old/data" 2>/dev/null
+rmdir "$old" 2>/dev/null
 exit 0
